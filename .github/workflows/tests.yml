@@ -1,0 +1,16 @@
+name: Pruebas
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pruebas JavaScript (node --test)
+        run: node --test tests/*.test.mjs
+      - name: Pruebas Python (generador GTFS)
+        run: python3 -m unittest discover -s tests -p "test_*.py" -v

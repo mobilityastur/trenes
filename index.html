@@ -12,216 +12,24 @@
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="icon" type="image/png" href="icono-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<style>
-/* Layout: mapa a pantalla completa, cartel de estación arriba, filtros abajo, fichas como hojas deslizantes */
-:root{
-  --bg:#f3f4f1; --panel:#ffffffef; --fg:#1b2028; --muted:#5d6672; --line:#d9dcd6;
-  --ld:#d8890a; --cer:#0f8f83; --ring:#ffffff; --fav:#e3b400; --done:#9aa1aa;
-  --late:#c43d32; --warn:#c77700; --ok:#2f8a4c;
-  --display:"Barlow Condensed","Arial Narrow",sans-serif;
-  --body:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
-  color-scheme:light;
-}
-@media (prefers-color-scheme:dark){:root{
-  --bg:#14181f; --panel:#1c222bf2; --fg:#eef0f2; --muted:#9aa3ae; --line:#2e3640;
-  --ld:#f2a516; --cer:#2fd0c0; --ring:#ffffff; --fav:#ffd23f; --done:#6f7884;
-  --late:#ff6b5e; --warn:#f0a53a; --ok:#5ccf7e; color-scheme:dark;}}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 var(--body)}
-#map{position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;background:var(--bg)}
-.leaflet-container{background:var(--bg);font-family:var(--body)}
-@media (prefers-color-scheme:dark){.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
-button{font-family:var(--body)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--ld);outline-offset:2px}
-.card{background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 18px #0002}
-
-.top{position:fixed;z-index:1000;top:calc(env(safe-area-inset-top,0px) + 10px);
-  left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));
-  display:flex;gap:8px;align-items:stretch}
-.brand{flex:1;min-width:0;padding:8px 12px;display:flex;flex-direction:column;justify-content:center}
-.brand h1{margin:0;font:700 22px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
-.status{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.status .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:1px}
-.status.err .dot{background:var(--late)}
-.iconbtn{width:46px;border:1px solid var(--line);font-size:20px;color:var(--fg);cursor:pointer}
-
-.bottom{position:fixed;z-index:1000;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
-  left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));
-  padding:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.chip{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);
-  background:transparent;color:var(--fg);font:500 13px var(--body);cursor:pointer}
-.chip[aria-pressed="false"]{opacity:.45}
-.chip b{font:600 13px var(--mono)}
-.chip.alerts b{color:var(--late)}
-.chip.favs b{color:var(--warn)}
-.sw{width:12px;height:12px;border:2px solid var(--ring);box-shadow:0 0 0 1px #0003}
-.sw.ld{background:var(--ld);border-radius:3px;transform:rotate(45deg)} .sw.cer{background:var(--cer);border-radius:50%}
-.searchrow{flex:1 1 100%;display:flex;gap:6px;min-width:0}
-.planbtn{flex:none;border:0;border-radius:10px;background:var(--ld);color:#14181f;font:600 14px var(--body);padding:0 12px;cursor:pointer}
-.sbox{position:relative;flex:1 1 auto;min-width:0;display:flex}
-.sclear{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:0;
-  background:var(--line);color:var(--fg);font:600 15px/1 var(--body);cursor:pointer;display:flex;align-items:center;justify-content:center}
-.search::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
-.search{flex:1 1 auto;min-width:0;padding:9px 42px 9px 12px;border-radius:10px;border:1px solid var(--line);
-  background:transparent;color:var(--fg);font:500 16px var(--body)}
-.results{flex:1 1 100%;display:flex;flex-direction:column;gap:2px}
-.results button{display:flex;justify-content:space-between;gap:8px;text-align:left;border:0;border-radius:8px;
-  background:transparent;color:var(--fg);padding:8px 10px;font-size:14px;cursor:pointer}
-.results button:hover,.results button:focus-visible{background:var(--line)}
-.results button span{color:var(--muted);font-size:12px;white-space:nowrap}
-
-.banner{position:fixed;z-index:1001;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 76px);
-  width:min(92vw,440px);padding:12px 14px;font-size:13px}
-.banner h2{margin:0 0 4px;font:700 17px var(--display);letter-spacing:.03em;text-transform:uppercase;color:var(--late)}
-.banner p{margin:4px 0}
-
-/* Hojas deslizantes */
-.sheet{position:fixed;z-index:1002;left:0;right:0;bottom:0;max-height:78vh;display:flex;flex-direction:column;
-  border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
-.sheet-head{display:flex;align-items:center;gap:10px;padding:16px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
-.sheet-head h2{margin:0;flex:1;min-width:0;font:700 21px/1.05 var(--display);text-transform:uppercase;letter-spacing:.04em;text-wrap:balance}
-.sheet-head small{display:block;font:400 12px var(--body);text-transform:none;letter-spacing:0;color:var(--muted);margin-top:3px}
-.sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px max(16px,env(safe-area-inset-right,0px)) 18px max(16px,env(safe-area-inset-left,0px))}
-.close{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:10px;padding:7px 12px;font-weight:600;cursor:pointer}
-.sheet label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}
-.sheet input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);font:16px var(--mono)}
-.primary{margin-top:14px;width:100%;padding:11px;border-radius:10px;border:0;background:var(--ld);color:#14181f;font-weight:600;font-size:15px;cursor:pointer}
-.note{color:var(--muted);font-size:12px;margin:10px 0 0;max-width:65ch}
-
-/* Avisos */
-.filterbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.filterbar button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer}
-.filterbar button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.group{margin:14px 0 6px;font:700 15px var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.alert{padding:10px 0;border-top:1px solid var(--line)}
-.alert p{margin:5px 0 0;max-width:65ch}
-.alert time{font-size:11.5px;color:var(--muted)}
-.lines{display:flex;gap:4px;flex-wrap:wrap}
-.ln{display:inline-block;min-width:26px;text-align:center;padding:1px 6px;border-radius:5px;font:600 12px var(--mono);color:#fff;background:var(--cer)}
-.ln.ld{background:var(--ld);color:#1b2028}
-
-/* Filas (salidas y favoritos) */
-.rows{display:flex;flex-direction:column}
-.row{display:grid;grid-template-columns:58px 1fr auto;gap:2px 10px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);
-  background:transparent;border-left:0;border-right:0;border-bottom:0;color:var(--fg);text-align:left;font-size:14px;width:100%}
-.row:first-child{border-top:0}
-button.row{cursor:pointer}
-.row .t{font:600 18px/1 var(--mono);font-variant-numeric:tabular-nums}
-.row .t s{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:3px}
-.row .what{min-width:0}
-.row .dest{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row .sub{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px}
-.row .live{font-size:11px;color:var(--ok);font-weight:600}
-.row .end{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.unfav{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer}
-.empty{color:var(--muted);padding:12px 0}
-
-/* Marcadores */
-.tm{position:relative;width:0;height:0}
-.tm .dot{position:absolute;left:0;top:0;transform:translate(-50%,-50%);border:3px solid var(--ring);box-shadow:0 1px 4px #0007}
-.tm.cer .dot{width:17px;height:17px;border-radius:50%;background:var(--cer)}
-.tm.ld .dot{width:17px;height:17px;border-radius:4px;background:var(--ld);transform:translate(-50%,-50%) rotate(45deg)}
-.tm.moving::before{content:"";position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;
-  transform:translate(-50%,-50%);background:currentColor;opacity:.28;animation:pulse 2s ease-out infinite}
-.tm.cer{color:var(--cer)} .tm.ld{color:var(--ld)}
-.tm.stopped .dot{width:13px;height:13px;border-width:2px;opacity:.85}
-.tm.hit .dot{outline:3px solid var(--fg);outline-offset:2px}
-.tm.stale .dot{opacity:.45;border-style:dashed}
-.tm.stale::before{display:none}
-.pop .sub2{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
-.pop .warn2{color:var(--warn)}
-.tm.fav .dot{border-color:var(--fav);box-shadow:0 0 0 2px #0006,0 1px 6px #0008}
-.tm .star{position:absolute;left:-7px;top:-27px;font-size:14px;line-height:1;color:var(--fav);text-shadow:0 0 2px #000,0 0 3px #000}
-.tm .late{position:absolute;left:9px;top:-22px;padding:0 5px;border-radius:5px;font:600 11px/17px var(--mono);
-  color:#fff;background:var(--warn);white-space:nowrap;box-shadow:0 1px 3px #0005}
-.tm .late.bad{background:var(--late)}
-.zoomed-out .tm .late{display:none}
-.far .tm.moving::before{display:none}
-.far .tm .dot{width:12px;height:12px;border-width:2px}
-.far .tm.stopped .dot{width:9px;height:9px}
-.far .tm.fav::before{display:block;animation:none;opacity:.35}
-@keyframes pulse{0%{transform:translate(-50%,-50%) scale(.45);opacity:.45}100%{transform:translate(-50%,-50%) scale(1.25);opacity:0}}
-.leaflet-tooltip.stn{background:var(--panel);color:var(--fg);border:1px solid var(--line);font:500 12px var(--body);box-shadow:0 2px 6px #0003;padding:2px 6px}
-.leaflet-tooltip.stn::before{display:none}
-
-/* Ficha del tren */
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--fg)}
-.leaflet-popup-content{margin:12px 14px}
-.pop .kind{display:flex;align-items:center;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-.pop .num{font:700 24px/1.1 var(--display);letter-spacing:.03em;margin-top:4px}
-.pop .route{font-weight:600;font-size:14px;margin:4px 0 2px}
-.pop .route span{color:var(--muted);font-weight:400}
-.pop dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:8px 0 0;font-size:12.5px}
-.pop dt{color:var(--muted)} .pop dd{margin:0}
-.pop .link{border:0;background:none;padding:0;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:2px;cursor:pointer;text-align:left}
-.pop .actions{display:flex;gap:6px;margin-top:10px}
-.pop .actions button{flex:1;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:8px;padding:7px 6px;font-size:12.5px;font-weight:600;cursor:pointer}
-.pop .actions button.on{border-color:var(--fav);color:var(--warn)}
-.badge{display:inline-block;padding:0 6px;border-radius:5px;font:600 12px/18px var(--mono);color:#fff;background:var(--ok)}
-.badge.warn{background:var(--warn)} .badge.bad{background:var(--late)}
-.pop .alink{margin-top:6px;width:100%;border:1px solid var(--late);color:var(--late);background:transparent;border-radius:8px;padding:6px;font-weight:600;cursor:pointer}
-.install{position:fixed;z-index:1001;left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));
-  bottom:calc(env(safe-area-inset-bottom,0px) + 150px);padding:12px 14px;display:flex;gap:10px;align-items:flex-start}
-.install img{width:44px;height:44px;border-radius:10px;flex:none}
-.install div{flex:1;min-width:0;font-size:13px}
-.install b{display:block;font-size:14px;margin-bottom:2px}
-.install .x{border:0;background:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:0 2px}
-.install .go{margin-top:8px;border:0;border-radius:8px;background:var(--ld);color:#14181f;font-weight:600;padding:7px 12px;cursor:pointer}
-.sec{margin:18px 0 6px;font:700 15px var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.sec:first-child{margin-top:4px}
-.share{display:flex;gap:8px;align-items:center}
-.share code{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font:13px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:all;-webkit-user-select:all}
-.share button,.btn2{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:10px;padding:9px 12px;font-weight:600;cursor:pointer}
-.legend{display:grid;grid-template-columns:34px 1fr;gap:10px 8px;align-items:center;font-size:13.5px}
-.legend .k{position:relative;height:26px;display:flex;align-items:center;justify-content:center}
-.legend .k .tm{position:absolute;left:50%;top:50%}
-details.adv{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
-details.adv summary{cursor:pointer;color:var(--muted);font-size:13px}
-/* Cómo ir */
-.od{display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center}
-.od .f{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:0 10px}
-.od .f span{font-size:12px;color:var(--muted);width:16px}
-.od .f input{flex:1;min-width:0;border:0;background:transparent;color:var(--fg);font:500 16px var(--body);padding:10px 0;outline:none}
-.od .f:focus-within{border-color:var(--ld)}
-.od .swap{grid-row:1 / span 2;grid-column:2;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:10px;width:42px;height:42px;font-size:18px;cursor:pointer}
-.sugg{display:flex;flex-direction:column;margin-top:4px}
-.sugg button{text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--fg);padding:10px 6px;font-size:15px;cursor:pointer}
-.when{display:flex;gap:6px;margin:10px 0 4px;flex-wrap:wrap}
-.when select,.when input{border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg);font:500 16px var(--body);padding:7px 8px}
-.when button{border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg);font-weight:600;padding:7px 12px;cursor:pointer}
-.opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.opt{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.opt > button.sum{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--fg);padding:0;cursor:pointer}
-.opt .tt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.opt .tt b{font:600 20px var(--mono);font-variant-numeric:tabular-nums}
-.opt .tt span{font-size:12.5px;color:var(--muted)}
-.opt .ch{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--muted)}
-.risk{display:inline-block;margin-top:6px;padding:1px 7px;border-radius:5px;font-size:12px;font-weight:600;color:#fff;background:var(--late)}
-.okm{display:inline-block;margin-top:6px;font-size:12px;color:var(--ok);font-weight:600}
-.legs{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
-.leg{display:grid;grid-template-columns:48px 1fr;gap:2px 10px;padding:4px 0}
-.leg .h{font:600 14px var(--mono);font-variant-numeric:tabular-nums}
-.leg .tr{grid-column:2;font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:2px 0 6px;border-left:3px solid var(--c,var(--cer));padding-left:8px;margin-left:-2px}
-.xfer{margin:4px 0 4px 58px;font-size:12.5px;padding:4px 8px;border-radius:8px;background:color-mix(in srgb,var(--warn) 14%,transparent)}
-.xfer.bad{background:color-mix(in srgb,var(--late) 18%,transparent);color:var(--late);font-weight:600}
-.opt .mapgo{margin-top:8px;border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:8px;padding:7px 10px;font-weight:600;cursor:pointer}
-.stacts{display:flex;gap:6px;margin-top:8px}
-.stacts button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:8px;padding:5px 10px;font:600 12.5px var(--body);text-transform:none;letter-spacing:0;cursor:pointer}
-@media (prefers-reduced-motion:reduce){.tm.moving::before{animation:none;opacity:.25}}
-</style>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div id="map" aria-label="Mapa de trenes"></div>
 
 <div class="top">
   <div class="card brand">
-    <h1>Trenes en vivo</h1>
+    <div class="brand-row">
+      <h1>Trenes en vivo</h1>
+      <button class="zone-pill" id="zoneBtn" title="Cambiar zona rápida">Asturias</button>
+    </div>
     <div class="status" id="status"><span class="dot"></span>Conectando con Renfe…</div>
   </div>
   <button class="card iconbtn" id="locate" title="Mi ubicación" aria-label="Centrar en mi ubicación">◎</button>
@@ -241,45 +49,52 @@ details.adv summary{cursor:pointer;color:var(--muted);font-size:13px}
   <div class="results" id="results" hidden></div>
   <div class="searchrow">
     <div class="sbox">
-      <input class="search" id="q" type="search" placeholder="Tren, línea, destino o estación" aria-label="Buscar tren, línea, destino o estación" autocomplete="off">
+      <input class="search" id="q" type="search" placeholder="Tren, línea o estación" aria-label="Buscar tren, línea o estación" autocomplete="off">
       <button class="sclear" id="qClear" aria-label="Borrar búsqueda" hidden>✕</button>
     </div>
     <button class="planbtn" id="planBtn">Cómo ir</button>
   </div>
 </div>
 
-<div class="card sheet" id="planSheet" hidden>
-  <div class="sheet-head"><h2>Cómo ir<small>Cercanías y trenes en Asturias, con transbordos</small></h2><button class="close" data-close>Cerrar</button></div>
+<div class="backdrop" id="backdrop" hidden></div>
+
+<div class="card sheet" id="planSheet" role="dialog" aria-modal="true" aria-label="Cómo ir en Asturias" hidden>
+  <div class="sheet-handle" aria-hidden="true"></div>
+  <div class="sheet-head"><h2>Cómo ir<small>Poblaciones y estaciones de Asturias, con transbordos</small></h2><button class="close" data-close>Cerrar</button></div>
   <div class="sheet-body">
     <div class="od">
-      <label class="f"><span>De</span><input id="pFrom" placeholder="Estación de salida" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="f"><span>De</span><input id="pFrom" placeholder="Población o estación" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <button class="swap" id="pSwap" aria-label="Intercambiar origen y destino">⇅</button>
-      <label class="f"><span>A</span><input id="pTo" placeholder="Estación de llegada" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="f"><span>A</span><input id="pTo" placeholder="Población o estación" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     </div>
     <div class="sugg" id="pSugg"></div>
     <div class="when">
+      <select id="pMode" aria-label="Modo de hora"><option value="depart">Salir</option><option value="arrive">Llegar</option></select>
       <select id="pDay" aria-label="Día"><option value="0">Hoy</option><option value="1">Mañana</option></select>
-      <input type="time" id="pTime" aria-label="Hora de salida">
+      <input type="time" id="pTime" aria-label="Hora">
       <button id="pNow">Ahora</button>
     </div>
     <div id="pResults"></div>
-    <p class="note">Horario programado de Renfe, con los retrasos en directo cuando se publican. Se dejan al menos 2 minutos para cada transbordo.</p>
+    <p class="note">Horario de Renfe adaptado con retrasos en directo y enlaces a pie cercanos. Se dejan de 3 a 5 min mínimos según estación.</p>
   </div>
 </div>
 
-<div class="card sheet" id="stationSheet" hidden>
+<div class="card sheet" id="stationSheet" role="dialog" aria-modal="true" aria-label="Salidas de estación" hidden>
+  <div class="sheet-handle" aria-hidden="true"></div>
   <div class="sheet-head"><h2 id="stTitle">Estación</h2><button class="close" data-close>Cerrar</button></div>
   <div class="sheet-body"><div class="rows" id="stRows"></div>
     <p class="note">Horario programado. El retraso se muestra en tiempo real cuando Renfe lo publica.</p></div>
 </div>
 
-<div class="card sheet" id="favsSheet" hidden>
+<div class="card sheet" id="favsSheet" role="dialog" aria-modal="true" aria-label="Mis trenes favoritos" hidden>
+  <div class="sheet-handle" aria-hidden="true"></div>
   <div class="sheet-head"><h2>Mis trenes</h2><button class="close" data-close>Cerrar</button></div>
   <div class="sheet-body"><div class="rows" id="favRows"></div>
     <p class="note">Para añadir un tren, tócalo en el mapa y pulsa ☆ Favorito.</p></div>
 </div>
 
-<div class="card sheet" id="alertsSheet" hidden>
+<div class="card sheet" id="alertsSheet" role="dialog" aria-modal="true" aria-label="Avisos de Cercanías" hidden>
+  <div class="sheet-handle" aria-hidden="true"></div>
   <div class="sheet-head"><h2>Avisos de Cercanías</h2><button class="close" data-close>Cerrar</button></div>
   <div class="sheet-body">
     <div class="filterbar" id="nucleos"></div>
@@ -287,9 +102,31 @@ details.adv summary{cursor:pointer;color:var(--muted);font-size:13px}
   </div>
 </div>
 
-<div class="card sheet" id="settingsSheet" hidden>
+<div class="card sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-label="Ajustes" hidden>
+  <div class="sheet-handle" aria-hidden="true"></div>
   <div class="sheet-head"><h2>Trenes en vivo<small id="verInfo"></small></h2><button class="close" data-close>Cerrar</button></div>
   <div class="sheet-body">
+    <div class="sec">Vista rápida y apariencia</div>
+    <div class="pref-row">
+      <span>Zona por defecto</span>
+      <div class="seg" id="zoneSeg">
+        <button data-zone="asturias" aria-pressed="true">Asturias</button>
+        <button data-zone="espana" aria-pressed="false">Toda España</button>
+      </div>
+    </div>
+    <div class="pref-row">
+      <span>Tema</span>
+      <div class="seg" id="themeSeg">
+        <button data-theme="auto" aria-pressed="true">Auto</button>
+        <button data-theme="light" aria-pressed="false">Claro</button>
+        <button data-theme="dark" aria-pressed="false">Oscuro</button>
+      </div>
+    </div>
+    <label class="toggle-row">
+      <span>Situar tren por horario si el GPS se atrasa</span>
+      <input type="checkbox" id="estPosToggle" checked>
+    </label>
+
     <div class="sec">Compartir con la familia</div>
     <div class="share"><code id="appUrl"></code><button id="shareBtn">Compartir</button></div>
     <p class="note">Quien abra el enlace la tiene lista, sin configurar nada. Para tenerla como una app más: en Safari, botón Compartir → «Añadir a pantalla de inicio».</p>
@@ -299,14 +136,16 @@ details.adv summary{cursor:pointer;color:var(--muted);font-size:13px}
       <div class="k"><div class="tm ld moving"><div class="dot"></div></div></div><div>Alta velocidad, larga y media distancia</div>
       <div class="k"><div class="tm cer moving"><div class="dot"></div></div></div><div>Cercanías y Rodalies</div>
       <div class="k"><div class="tm cer stopped"><div class="dot"></div></div></div><div>Tren parado en una estación (sin halo y más pequeño)</div>
-      <div class="k"><span class="badge warn">+9′</span></div><div>Minutos de retraso (en rojo a partir de 15)</div>
+      <div class="k"><div class="tm cer moving estimated"><div class="dot"></div></div></div><div>Posición estimada por horario + retraso (cuando el GPS va atrasado)</div>
+      <div class="k"><div class="tm cer stopped stale"><div class="dot"></div></div></div><div>GPS antiguo o sin moverse desde hace más de 3 minutos</div>
+      <div class="k"><span class="badge">Puntual</span></div><div>En hora · <span class="badge minor">+3 min</span> retraso leve · <span class="badge warn">+9 min</span> moderado · <span class="badge bad">+15 min</span> grave</div>
       <div class="k"><span style="color:var(--fav);font-size:18px">★</span></div><div>Tus trenes favoritos</div>
     </div>
-    <p class="note">Toca un tren para ver su recorrido y su retraso. Escribe una estación en el buscador para ver sus próximas salidas. Con «Cómo ir» buscas trayectos por Asturias, transbordos incluidos. Los trenes se actualizan cada 20 segundos.</p>
+    <p class="note">Toca un tren para ver su recorrido y su retraso. Escribe una estación en el buscador para ver sus próximas salidas. Con «Cómo ir» buscas trayectos por Asturias (por población o estación), transbordos incluidos. Los trenes se actualizan cada 20 segundos.</p>
 
     <div class="sec">Datos</div>
     <p class="note" id="datosInfo" style="margin-top:0"></p>
-    <p class="note">Fuente: datos abiertos de Renfe (CC BY 4.0). Mapa: © colaboradores de OpenStreetMap.</p>
+    <p class="note">Fuente: datos abiertos de Renfe (CC BY 4.0). Mapa: © Esri · OpenStreetMap.</p>
 
     <details class="adv">
       <summary>Avanzado</summary>
@@ -325,890 +164,8 @@ details.adv summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button class="x" id="installX" aria-label="Cerrar aviso">×</button>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-const R = 'https://gtfsrt.renfe.com/';
-const FEEDS = {posLd:R+'vehicle_positions_LD.json', posCer:R+'vehicle_positions.json',
-  tuLd:R+'trip_updates_LD.json', tuCer:R+'trip_updates.json', alerts:R+'alerts.json'};
-const REFRESH_MS = 20000;
-const NUCLEOS = {'10':'Madrid','20':'Asturias','30':'Sevilla','31':'Cádiz','32':'Málaga','40':'Valencia',
-  '41':'Murcia/Alicante','50':'Rodalies Catalunya','51':'Rodalies Catalunya','60':'Bilbao','61':'San Sebastián',
-  '62':'Santander','70':'Zaragoza'};
-
-const store = {get(k){try{return localStorage.getItem(k)}catch{return null}}, set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-const APP_VERSION = '1.18';
-const PROXY_DEFAULT = 'https://trenes.navamar2002.workers.dev/?url=';
-let proxy = store.get('proxy') || PROXY_DEFAULT;
-const show = {ld: store.get('show_ld') !== '0', cer: store.get('show_cer') !== '0'};
-let favs = (()=>{ try{ return JSON.parse(store.get('favs')||'[]') }catch{ return [] } })();   // [{k, n, kind}]
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const arg = v => esc(JSON.stringify(v));
-const hhmm = d => d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
-
-/* ---------- Mapa ---------- */
-const map = L.map('map', {zoomControl:false}).setView([40.2,-3.7], 6);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18,
-  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Datos: Renfe (CC BY 4.0)'}).addTo(map);
-const layers = {ld:L.layerGroup().addTo(map), cer:L.layerGroup().addTo(map)};
-const markers = {ld:new Map(), cer:new Map()};
-const routeLayer = L.layerGroup().addTo(map);
-const canvas = L.canvas({padding:.3});
-const stationLayer = L.layerGroup();
-function syncZoom(){
-  const z = map.getZoom();
-  $('map').classList.toggle('zoomed-out', z < 9);
-  $('map').classList.toggle('far', z < 8);
-  z >= 11 ? map.addLayer(stationLayer) : map.removeLayer(stationLayer);
-}
-map.on('zoomend', syncZoom); syncZoom();
-
-/* ---------- Datos estáticos (los prepara la tarea nocturna de GitHub) ---------- */
-let ST = {}, VJ = null;
-const stInfo = id => { const v = ST[id]; return Array.isArray(v) ? v : (v ? [v, null, null] : null); };
-const stName = id => id ? (stInfo(id)?.[0] || ('Estación '+id)) : '—';
-Promise.all([
-  fetch('datos/estaciones.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({})),
-  fetch('datos/viajes.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)
-]).then(([st, vj]) => { ST = st || {}; VJ = vj; buildStations(); refreshMarkersOnly(); renderFavs(); loadRA().then(() => refreshMarkersOnly()); });
-
-function buildStations(){
-  stationLayer.clearLayers();
-  const ids = VJ?.conSalidas || [];
-  for (const id of ids){
-    const s = stInfo(id); if (!s || s[1] == null) continue;
-    L.circleMarker([s[1], s[2]], {renderer:canvas, radius:5, weight:2, color:'#1b2028', fillColor:'#fff', fillOpacity:1})
-      .bindTooltip(s[0], {className:'stn', direction:'top', offset:[0,-4]})
-      .on('click', () => openStation(id)).addTo(stationLayer);
-  }
-}
-
-/* ---------- Estado en vivo ---------- */
-const delays = new Map();      // tripId -> {delay, cancelled}
-const delaysNum = new Map();   // nº de tren de larga distancia -> {delay, cancelled}
-let alerts = [];
-const entityOf = new Map();    // marcador -> entidad
-const byFav = new Map(), byTrip = new Map();
-
-function trainNumber(e, key){
-  const v = e.vehicle || {};
-  const label = v.vehicle?.label || v.vehicle?.id || '';
-  const trip = v.trip?.tripId || '';
-  if (key === 'ld') return (label || trip.slice(0,5)).replace(/^0+/, '') || '?';
-  return cerNumFromTrip(trip) || (label.match(/(\d{4,6})/)||[])[1] || label || '?';
-}
-function cerNumFromTrip(trip){ const m = String(trip).match(/^\d+[A-Z](\d{3,6})/); return m ? m[1].replace(/^0+/, '') : ''; }
-const favKeyOf = (e, key) => key === 'ld' ? 'l:'+trainNumber(e,'ld') : 'c:'+(e.vehicle?.trip?.tripId||'').slice(0,2)+'|'+trainNumber(e,'cer');
-const isFav = k => favs.some(f => f.k === k);
-
-function rowInfo(row){
-  if (!row) return null;
-  const [ri, o, d, sign, pat] = row, ruta = VJ.rutas[ri] || ['', '', ''];
-  return {line: ruta[0] || ruta[1], longName: ruta[1], color: ruta[2], routeIdx: ri, origin: o, dest: d, sign, pat};
-}
-function tripInfo(e, key){
-  if (!VJ) return null;
-  const tid = e.vehicle?.trip?.tripId || '';
-  return rowInfo(key === 'ld' ? VJ.ld[trainNumber(e,'ld')] : (VJ.cer[tid] || VJ.cerNum[tid.slice(0,2)+'|'+trainNumber(e,'cer')]));
-}
-function infoByFav(k){
-  if (!VJ) return null;
-  return rowInfo(k.startsWith('l:') ? VJ.ld[k.slice(2)] : VJ.cerNum[k.slice(2)]);
-}
-function lineFromTrip(t){ const m = String(t||'').match(/(C\d+[a-z]?|R\d+[a-z]?|T\d+)$/i); return m ? m[1].toUpperCase() : ''; }
-function delayOf(e, key){ return key === 'ld' ? (delaysNum.get(trainNumber(e,'ld')) || delays.get(e.vehicle?.trip?.tripId)) : delays.get(e.vehicle?.trip?.tripId || ''); }
-function routeAlerts(info, tid){
-  return alerts.filter(a => a.trips.includes(tid) || (info && a.routes.some(r => VJ?.rutaId?.[r] === info.routeIdx)));
-}
-function delayBadge(d){
-  if (!d) return '';
-  const mins = Math.round(d.delay/60);
-  return d.cancelled ? '<span class="badge bad">Cancelado</span>'
-    : mins <= 0 ? '<span class="badge">Puntual</span>'
-    : `<span class="badge ${mins>=15?'bad':mins>=5?'warn':''}">+${mins} min</span>`;
-}
-
-/* ---------- Contraste GPS / estado de Renfe ---------- */
-function distM(a1, o1, a2, o2){
-  const dy = (a1 - a2) * 111320, dx = (o1 - o2) * 111320 * Math.cos(a1 * Math.PI / 180);
-  return Math.hypot(dx, dy);
-}
-function segDist(p, a, b){   // distancia de p al tramo a-b, en metros (aprox. plana)
-  const k = Math.cos(p[0] * Math.PI / 180) * 111320, K = 111320;
-  const ax = (a[1]-p[1])*k, ay = (a[0]-p[0])*K, bx = (b[1]-p[1])*k, by = (b[0]-p[0])*K;
-  const dx = bx-ax, dy = by-ay, L2 = dx*dx + dy*dy;
-  const t = L2 ? Math.max(0, Math.min(1, -(ax*dx + ay*dy) / L2)) : 0;
-  return Math.hypot(ax + t*dx, ay + t*dy);
-}
-const NEAR_STATION = 400;   // metros para decir que el tren está «en» una estación
-// Dónde sitúa el GPS al tren (en una estación o entre dos), si coincide con lo que dice Renfe
-// y lo reciente que es la posición.
-function gpsCheck(m){
-  const e = entityOf.get(m), v = e?.vehicle, p = v?.position; if (!p) return null;
-  const here = [p.latitude, p.longitude], info = tripInfo(e, m._key);
-  const pat = info?.pat != null ? VJ?.patrones?.[info.pat] : null;
-  const pts = (pat || []).map(id => ({id, s: stInfo(id)})).filter(x => x.s && x.s[1] != null);
-  let gps = null;
-  if (pts.length >= 2){
-    let best = null;
-    pts.forEach(x => { const d = distM(here[0], here[1], x.s[1], x.s[2]); if (!best || d < best.d) best = {d, x}; });
-    if (best.d <= NEAR_STATION) gps = {at: [best.x.id], k: pts.indexOf(best.x), text: `En ${best.x.s[0]}`};
-    else {
-      let seg = null;
-      for (let i = 0; i + 1 < pts.length; i++){
-        const d = segDist(here, [pts[i].s[1], pts[i].s[2]], [pts[i+1].s[1], pts[i+1].s[2]]);
-        if (!seg || d < seg.d) seg = {d, i};
-      }
-      if (seg && seg.d < 3000) gps = {at: [pts[seg.i].id, pts[seg.i+1].id], seg: seg.i, text: `Entre ${pts[seg.i].s[0]} y ${pts[seg.i+1].s[0]}`};
-    }
-  }
-  if (!gps) return null;
-  // ¿Coincide con la estación que da Renfe?
-  const rep = v.stopId, ri = pts.findIndex(x => x.id === rep);
-  // Se compara en el orden del recorrido: «hacia X» encaja si el GPS está antes de X (o en X);
-  // «parado en X» encaja si el GPS está en X o muy cerca.
-  let agree = true;
-  if (ri >= 0){
-    if (v.currentStatus === 'STOPPED_AT'){
-      const rs = pts[ri].s;
-      agree = gps.k === ri || distM(here[0], here[1], rs[1], rs[2]) < 700;
-    } else {
-      agree = gps.k === ri || gps.k === ri - 1 || gps.seg === ri - 1;
-    }
-  }
-  // Antigüedad de la posición: la hora del GPS si Renfe la da; si no, cuánto lleva el punto sin moverse
-  const now = Date.now(), t = m._track;
-  let ageMin = null, measured = false;
-  if (v.timestamp){ ageMin = (now - v.timestamp*1000) / 60000; measured = true; }
-  else if (t){
-    if (t.lastMove && now - t.lastMove <= 90000) ageMin = (now - t.lastMove) / 60000;   // el punto acaba de moverse: posición nueva
-    else { const since = t.lastMove || t.firstSeen; if (now - t.firstSeen > 150000) ageMin = (now - since) / 60000; }
-  }
-  const stale = ageMin != null && ageMin > 3;
-  const fresh = ageMin != null && ageMin <= 2;
-  // Tercera fuente (trenes en Asturias): dónde debería estar según su horario más el retraso
-  // Es la referencia: en los casos reales comprobados ha acertado más que el GPS y que el estado de Renfe.
-  let est = scheduleEstimate(e, m._key, pts), primary;
-  if (est){
-    const gi = gps.k != null ? gps.k : gps.seg + 0.5, ei = est.k != null ? est.k : est.seg + 0.5;
-    const rpos = ri < 0 ? null : (v.currentStatus === 'STOPPED_AT' ? ri : ri - 0.5);
-    // El GPS, cuando falla, va por detrás. Si está a la altura de la estimación o por delante, manda el GPS;
-    // si la estimación va al menos una estación por delante (hasta 2), manda la estimación.
-    est.match = Math.abs(gi - ei) <= 0.5;
-    if (gi >= ei - 0.5) primary = agree ? 'renfe' : 'gps';   // media estación de diferencia es el margen normal al llegar o salir
-    else if (Math.abs(ei - gi) <= 2 || (rpos != null && Math.abs(ei - rpos) <= 2)) primary = 'est';
-    else est = null;                                                          // muy lejos de todo: retraso no fiable
-  }
-  if (!est) primary = !agree && fresh ? 'gps' : 'renfe';
-  return {gps, disagree: !agree, agree, stale, fresh, ageMin, measured, est, primary};
-}
-function scheduleEstimate(e, key, pts){
-  if (!RA || !raTrips) return null;
-  const v = e.vehicle, tipo = key === 'ld' ? 0 : 1;
-  const list = raTrips.get(tipo + '|' + (tipo === 0 ? trainNumber(e, 'ld') : v.trip?.tripId)); if (!list) return null;
-  const d = delayOf(e, key); if (!d || d.cancelled) return null;
-  const now = Date.now()/60000 - RA.base - Math.max(0, d.delay/60);   // «hora de horario» en la que va el tren
-  let ev = null;
-  for (const ti of list){ const x = RA.viajes[ti][6]; if (x[2] - 30 <= now && now <= x[x.length-2] + 30){ ev = x; break; } }
-  if (!ev) return null;
-  const n = ev.length / 3, ptIdx = raI => pts.findIndex(p => raIndex(p.id) === raI);
-  for (let k = 0; k < n; k++){
-    const arr = ev[k*3+1], dep = ev[k*3+2];
-    if (now <= dep && (k === 0 || now >= arr - 0.5)){
-      const j = ptIdx(ev[k*3]); if (j < 0) return null;
-      return {k: j, text: `En ${pts[j].s[0]}`};
-    }
-    if (k + 1 < n && now > dep && now < ev[(k+1)*3+1]){
-      const a = ptIdx(ev[k*3]), b = ptIdx(ev[(k+1)*3]); if (a < 0 || b !== a + 1) return null;
-      return {seg: a, text: `Entre ${pts[a].s[0]} y ${pts[b].s[0]}`};
-    }
-  }
-  return null;
-}
-
-/* ---------- Marcadores ---------- */
-function icon(key, e, hit, stale){
-  const stopped = e.vehicle.currentStatus === 'STOPPED_AT';
-  const d = delayOf(e, key), mins = d ? Math.round(d.delay/60) : 0;
-  const fav = isFav(favKeyOf(e, key));
-  const late = mins >= 3 ? `<span class="late${mins>=15?' bad':''}">+${mins}′</span>` : '';
-  return L.divIcon({className:'', iconSize:[0,0],
-    html:`<div class="tm ${key} ${stopped?'stopped':'moving'}${hit?' hit':''}${fav?' fav':''}${stale?' stale':''}"><div class="dot"></div>${fav?'<span class="star">★</span>':''}${late}</div>`});
-}
-function matches(e, key, q){
-  if (!q) return false;
-  const info = tripInfo(e, key);
-  const hay = [trainNumber(e,key), info?.line, lineFromTrip(e.vehicle?.trip?.tripId), stName(info?.dest), stName(info?.origin), info?.sign]
-    .filter(Boolean).join(' ').toLowerCase();
-  return hay.includes(q.toLowerCase());
-}
-function render(key, data){
-  const seen = new Set();
-  for (const e of data.entity || []){
-    const p = e.vehicle?.position; if (!p || !p.latitude) continue;
-    seen.add(e.id);
-    let m = markers[key].get(e.id);
-    if (!m){
-      m = L.marker([p.latitude,p.longitude], {icon:icon(key,e,false), riseOnHover:true});
-      m._key = key;
-      m.bindPopup(() => popupHtml(entityOf.get(m), key), {maxWidth:300, minWidth:240,
-        autoPanPaddingTopLeft:[10,100], autoPanPaddingBottomRight:[10,200]});
-      m.on('popupopen', () => showRoute(m));
-      m.on('popupclose', () => { if (!keepRoute) routeLayer.clearLayers(); });
-      markers[key].set(e.id, m); layers[key].addLayer(m);
-      m._track = {lat: p.latitude, lon: p.longitude, firstSeen: Date.now(), lastMove: null};
-    } else {
-      m.setLatLng([p.latitude,p.longitude]);
-      const t = m._track;
-      if (distM(t.lat, t.lon, p.latitude, p.longitude) > 30){ t.lat = p.latitude; t.lon = p.longitude; t.lastMove = Date.now(); }
-    }
-    entityOf.set(m, e);
-  }
-  for (const [id,m] of markers[key]) if (!seen.has(id)){ layers[key].removeLayer(m); markers[key].delete(id); entityOf.delete(m); }
-  $(key==='ld'?'nLd':'nCer').textContent = seen.size;
-}
-function refreshMarkersOnly(){
-  const q = $('q').value.trim();
-  byFav.clear(); byTrip.clear();
-  for (const k of ['ld','cer']) for (const m of markers[k].values()){
-    const e = entityOf.get(m);
-    byFav.set(favKeyOf(e,k), m); byTrip.set(e.vehicle?.trip?.tripId, m);
-    e.__key = k;
-    m._check = e.__check = gpsCheck(m);
-    m.setIcon(icon(k, e, matches(e,k,q), m._check?.primary === 'est' || (m._check?.primary === 'renfe' && m._check?.stale && m._check?.disagree)));
-    if (m.isPopupOpen()){ m.getPopup().setContent(popupHtml(e,k)); showRoute(m); }
-  }
-}
-
-/* ---------- Ficha del tren ---------- */
-function estadoHtml(e, v, stLabel){
-  const renfe = `${esc(STATUS_TXT[v.currentStatus] || 'Cerca de')} ${stLabel}`, c = e.__check;
-  const low = t => esc(t.charAt(0).toLowerCase() + t.slice(1));
-  if (!c) return renfe;
-  if (c.primary === 'est'){
-    const dm = Math.round(Math.max(0, (delayOf(e, e.__key)?.delay || 0) / 60));
-    const others = c.agree ? `Renfe y GPS: ${renfe}` : `Renfe indica: ${renfe} · El GPS lo sitúa ${low(c.gps.text)}`;
-    return `Estimado: ${low(c.est.text)} <span class="sub2">por horario${dm ? ` + ${dm} min de retraso` : ''} · ${others}</span>`;
-  }
-  // Mientras afinamos: si hay estimación por horario, se muestra siempre debajo
-  const dm0 = Math.round(Math.max(0, (delayOf(e, e.__key)?.delay || 0) / 60));
-  const estNote = c.est ? ` <span class="sub2">Según horario${dm0 ? ` + ${dm0} min` : ''}: ${low(c.est.text)}</span>` : '';
-  if (!c.disagree) return renfe + estNote;
-  if (c.primary === 'gps') return `${esc(c.gps.text)} <span class="sub2">según el GPS${c.est?.match ? ' y el horario' : ''} · Renfe indica: ${renfe}</span>`;
-  if (c.stale) return `${renfe} <span class="sub2 warn2">${c.measured ? 'El punto del mapa es una posición antigua' : `El punto del mapa no se mueve desde hace ${Math.round(c.ageMin)} min: puede ser una posición antigua`} (${low(c.gps.text)})</span>`;
-  return `${renfe} <span class="sub2">El GPS lo sitúa ${low(c.gps.text)}</span>${estNote}`;
-}
-function posHtml(e, v){
-  const c = e.__check;
-  if (v.timestamp){
-    const age = Math.round((Date.now() - v.timestamp*1000) / 60000);
-    return `<dt>Posición</dt><dd>${hhmm(new Date(+v.timestamp*1000))}${age >= 2 ? ` <span class="${age > 3 ? 'warn2' : ''}">(hace ${age} min)</span>` : ''}</dd>`;
-  }
-  if (c && c.ageMin != null && c.ageMin > 3) return `<dt>Posición</dt><dd><span class="warn2">sin moverse en el mapa desde hace ${Math.round(c.ageMin)} min</span></dd>`;
-  return '';
-}
-const STATUS_TXT = {STOPPED_AT:'Parado en', IN_TRANSIT_TO:'En marcha hacia', INCOMING_AT:'Llegando a'};
-function popupHtml(e, key){
-  const v = e.vehicle, info = tripInfo(e, key), d = delayOf(e, key), tid = v.trip?.tripId || '';
-  const line = info?.line || (key==='cer' ? lineFromTrip(tid) : '');
-  const color = info?.color ? '#'+info.color.replace('#','') : null;
-  const kind = key==='ld' ? (line || 'Larga / media distancia') : 'Cercanías';
-  const chip = key==='cer' && line ? `<span class="ln"${color?` style="background:${esc(color)}"`:''}>${esc(line)}</span>` : '';
-  let route = '';
-  if (info?.origin || info?.dest) route = `<div class="route">${esc(stName(info.origin))} <span>→</span> ${esc(info.sign && key==='cer' ? info.sign : stName(info.dest))}</div>`;
-  else if (info?.longName) route = `<div class="route">${esc(info.longName)}</div>`;
-  const hasDeps = VJ?.conSalidas?.includes(v.stopId);
-  const stLabel = hasDeps ? `<button class="link" onclick="openStation(${arg(v.stopId)})">${esc(stName(v.stopId))}</button>` : esc(stName(v.stopId));
-  const al = key==='cer' ? routeAlerts(info, tid) : [];
-  const fk = favKeyOf(e, key), fav = isFav(fk);
-  return `<div class="pop">
-    <div class="kind">${chip}${esc(kind)}</div>
-    <div class="num">Tren ${esc(trainNumber(e,key))}</div>
-    ${route}
-    <dl>
-      <dt>Estado</dt><dd>${estadoHtml(e, v, stLabel)}</dd>
-      <dt>Retraso</dt><dd>${delayBadge(d) || '<span style="color:var(--muted)">Sin datos</span>'}</dd>
-      ${posHtml(e, v)}
-    </dl>
-    <div class="actions">
-      <button class="${fav?'on':''}" onclick="toggleFav(${arg(fk)}, ${arg(trainNumber(e,key))}, ${arg(key)})">${fav?'★ En favoritos':'☆ Favorito'}</button>
-      ${info?.pat != null ? `<button onclick="fitRoute()">Ver recorrido</button>` : ''}
-    </div>
-    ${al.length ? `<button class="alink" onclick="openAlerts(${arg(al.map(a=>a.id))})">⚠︎ ${al.length} aviso${al.length>1?'s':''} en esta línea</button>` : ''}
-  </div>`;
-}
-
-/* ---------- Recorrido ---------- */
-let routeBounds = null, keepRoute = false;
-map.on('click', () => { keepRoute = false; routeLayer.clearLayers(); });
-function showRoute(m){
-  routeLayer.clearLayers(); routeBounds = null; keepRoute = false;
-  const e = entityOf.get(m), key = m._key, info = tripInfo(e, key);
-  const pat = info?.pat != null ? VJ.patrones?.[info.pat] : null;
-  if (!pat) return;
-  const pts = pat.map(id => ({id, s: stInfo(id)})).filter(p => p.s && p.s[1] != null);
-  if (pts.length < 2) return;
-  const color = info.color ? '#'+info.color.replace('#','') : getComputedStyle(document.documentElement).getPropertyValue(key==='ld'?'--ld':'--cer').trim();
-  const done = getComputedStyle(document.documentElement).getPropertyValue('--done').trim();
-  const here = m.getLatLng();
-  let idx = pts.findIndex(p => p.id === e.vehicle.stopId);
-  let stopped = e.vehicle.currentStatus === 'STOPPED_AT';
-  const ll = p => [p.s[1], p.s[2]];
-  // Si la posición GPS es fiable, el tramo recorrido se corta donde está el punto del mapa
-  const chk = gpsCheck(m);
-  const src = chk?.primary === 'est' ? chk.est : (chk?.primary === 'gps' || (chk?.gps && !chk.stale && chk.agree) ? chk.gps : null);
-  if (src){
-    if (src.k != null){ idx = src.k; stopped = true; }
-    else if (src.seg != null){ idx = src.seg + 1; stopped = false; }
-  }
-  let past = [], ahead = pts.map(ll);
-  if (idx >= 0){
-    past = pts.slice(0, stopped ? idx+1 : idx).map(ll);
-    ahead = pts.slice(stopped ? idx : idx).map(ll);
-    if (!stopped){ past.push([here.lat, here.lng]); ahead.unshift([here.lat, here.lng]); }
-  }
-  if (past.length > 1) L.polyline(past, {color:done, weight:4, opacity:.8, dashArray:'2 7', lineCap:'round', interactive:false}).addTo(routeLayer);
-  L.polyline(ahead, {color:'#fff', weight:8, opacity:.9, interactive:false}).addTo(routeLayer);
-  L.polyline(ahead, {color, weight:5, opacity:1, interactive:false}).addTo(routeLayer);
-  pts.forEach((p, i) => {
-    const passed = idx >= 0 && (stopped ? i < idx : i < idx);
-    const end = i === 0 || i === pts.length-1;
-    const c = L.circleMarker(ll(p), {radius:end?7:5, weight:3, color:passed?done:color, fillColor:'#fff', fillOpacity:1})
-      .bindTooltip(p.s[0], {className:'stn', direction:'top', offset:[0,-6], permanent:end})
-      .addTo(routeLayer);
-    if (VJ.conSalidas?.includes(p.id)) c.on('click', () => openStation(p.id));
-  });
-  routeBounds = L.latLngBounds(pts.map(ll));
-}
-window.fitRoute = () => { if (routeBounds){ keepRoute = true; map.closePopup(); map.fitBounds(routeBounds.pad(.15), {paddingTopLeft:[40,90], paddingBottomRight:[40,170]}); } };
-
-/* ---------- Favoritos ---------- */
-window.toggleFav = (k, n, kind) => {
-  favs = isFav(k) ? favs.filter(f => f.k !== k) : [...favs, {k, n, kind}];
-  store.set('favs', JSON.stringify(favs));
-  const open = [...markers.ld.values(), ...markers.cer.values()].find(m => m.isPopupOpen());
-  refreshMarkersOnly(); renderFavs();
-  if (open) setTimeout(() => { if (!open.isPopupOpen()) open.openPopup(); }, 0);
-};
-function renderFavs(){
-  $('nFav').textContent = favs.length;
-  if (!favs.length){ $('favRows').innerHTML = '<p class="empty">Aún no tienes trenes favoritos.</p>'; return; }
-  $('favRows').innerHTML = favs.map(f => {
-    const m = byFav.get(f.k), e = m && entityOf.get(m), info = e ? tripInfo(e, m._key) : infoByFav(f.k);
-    const route = info ? `${stName(info.origin)} → ${f.kind==='cer' && info.sign ? info.sign : stName(info.dest)}` : '';
-    const label = f.kind==='ld' ? (info?.line || 'Larga distancia') : 'Cercanías' + (info?.line ? ' '+info.line : '');
-    const status = e ? `${STATUS_TXT[e.vehicle.currentStatus]||'Cerca de'} ${stName(e.vehicle.stopId)}` : 'No circula ahora';
-    return `<div class="row">
-      <div class="t">${esc(f.n)}</div>
-      <div class="what"><div class="dest">${esc(route || label)}</div>
-        <div class="sub">${route ? esc(label)+' · ' : ''}${e ? `<span class="live">● ${esc(status)}</span>` : esc(status)}</div></div>
-      <div class="end">${e ? delayBadge(delayOf(e, m._key)) : ''}
-        ${e ? `<button class="unfav" onclick="locateFav(${arg(f.k)})">Ver</button>` : ''}
-        <button class="unfav" onclick="toggleFav(${arg(f.k)})">Quitar</button></div>
-    </div>`;
-  }).join('');
-}
-window.locateFav = k => { const m = byFav.get(k); if (m) focusMarker(m); };
-function focusMarker(m){
-  document.querySelectorAll('.sheet').forEach(s => s.hidden = true);
-  if (!show[m._key]){ show[m._key] = true; applyFilters(); }
-  map.setView(m.getLatLng(), Math.max(map.getZoom(), 11)); m.openPopup();
-}
-$('favsBtn').onclick = () => { renderFavs(); openSheet('favsSheet'); };
-
-/* ---------- Salidas de una estación ---------- */
-const depCache = new Map();
-let currentStation = null;
-window.openStation = async id => {
-  currentStation = id;
-  const s = stInfo(id);
-  $('stTitle').innerHTML = `${esc(stName(id))}<small>Próximas salidas</small><span class="stacts" id="stActs" hidden>
-    <button onclick="planFromStation(${arg(id)}, 'from')">Salir de aquí</button><button onclick="planFromStation(${arg(id)}, 'to')">Ir hasta aquí</button></span>`;
-  loadRA().then(ra => { if (ra && raIndex(id) != null && $('stActs')) $('stActs').hidden = false; });
-  $('stRows').innerHTML = '<p class="empty">Cargando horarios…</p>';
-  map.closePopup(); openSheet('stationSheet');
-  if (s && s[1] != null && map.getZoom() < 11) map.setView([s[1], s[2]], 12);
-  try{
-    let c = depCache.get(id);
-    if (!c || Date.now() - c.t > 600000){
-      const r = await fetch(`datos/salidas/${encodeURIComponent(id)}.json`);
-      if (!r.ok) throw new Error();
-      c = {t: Date.now(), list: await r.json()}; depCache.set(id, c);
-    }
-    if (currentStation === id) renderStation();
-  }catch{ $('stRows').innerHTML = '<p class="empty">No hay horarios para esta estación.</p>'; }
-};
-function renderStation(){
-  const c = depCache.get(currentStation); if (!c) return;
-  const nowMin = Date.now()/60000;
-  const liveDelay = x => Math.abs(x[0] - nowMin) < 240 ? (x[1] === 0 ? delaysNum.get(x[6]) : delays.get(x[2])) : null;
-  // Un mismo tren puede venir en los dos horarios (p. ej. Regional y C7): se junta en una fila
-  const merged = new Map();
-  for (const x of c.list){
-    const n = x[6] || cerNumFromTrip(x[2]) || x[2];
-    let id = n + '@' + x[0];
-    for (const dt of [-2,-1,1,2]) if (merged.has(n + '@' + (x[0]+dt))){ id = n + '@' + (x[0]+dt); break; }
-    const prev = merged.get(id);
-    if (!prev) merged.set(id, {x, d: liveDelay(x), extra: []});
-    else {
-      const d = liveDelay(x);
-      if (!prev.d && d){ prev.extra.push(prev.x[3]); prev.x = x; prev.d = d; }
-      else prev.extra.push(x[3]);
-    }
-  }
-  const list = [...merged.values()]
-    .map(o => ({...o, est: o.x[0] + (o.d && !o.d.cancelled ? Math.max(0, o.d.delay/60) : 0)}))
-    .filter(o => o.est >= nowMin - 1)
-    .sort((a, b) => a.est - b.est).slice(0, 25);
-  if (!list.length){ $('stRows').innerHTML = '<p class="empty">No quedan salidas programadas hoy.</p>'; return; }
-  const chipOf = (ri, tipo) => {
-    const r = VJ?.rutas?.[ri] || ['', '', ''], name = r[0] || r[1];
-    return name ? `<span class="ln${tipo===0?' ld':''}"${r[2]?` style="background:#${esc(r[2])}"`:''}>${esc(name)}</span>` : '';
-  };
-  $('stRows').innerHTML = list.map(({x:[t, tipo, key, ri, dest, sign, num], d, extra}) => {
-    const ruta = VJ?.rutas?.[ri] || ['', '', ''];
-    const soon = Math.abs(t - nowMin) < 240;
-    const mins = d ? Math.round(d.delay/60) : 0;
-    const sched = new Date(t*60000), est = new Date((t + Math.max(0, mins))*60000);
-    const m = soon ? (tipo === 0 ? byFav.get('l:'+num) : byTrip.get(key)) : null;
-    const tomorrow = sched.toDateString() !== new Date().toDateString();
-    const line = ruta[0] || ruta[1];
-    const chip = [...new Set([chipOf(ri, tipo), ...extra.map(r => chipOf(r, tipo === 0 ? 1 : 0))])].join('');
-    const tag = m ? 'button' : 'div';
-    return `<${tag} class="row"${m?` onclick="focusTrip(${arg(tipo)}, ${arg(tipo===0?num:key)})"`:''}>
-      <div class="t">${hhmm(mins>0?est:sched)}${mins>0?`<s>${hhmm(sched)}</s>`:''}${tomorrow?'<s style="text-decoration:none">mañana</s>':''}</div>
-      <div class="what"><div class="dest">${esc(tipo===1 && sign ? sign : stName(dest))}</div>
-        <div class="sub">${chip}Tren ${esc(num || cerNumFromTrip(key) || '')}${m?' · <span class="live">● en el mapa</span>':''}</div></div>
-      <div class="end">${delayBadge(d)}</div>
-    </${tag}>`;
-  }).join('');
-}
-window.focusTrip = (tipo, key) => { const m = tipo === 0 ? byFav.get('l:'+key) : byTrip.get(key); if (m) focusMarker(m); };
-
-/* ---------- Cómo ir (rutas con transbordo en Asturias) ---------- */
-const MIN_TRANSFER = 2, MAX_WAIT = 60;   // minutos mínimos y máximos de espera en un transbordo
-let RA = null, raPromise = null, conns = null, raAlias = null, raTrips = null;
-function loadRA(){
-  if (!raPromise) raPromise = fetch('datos/rutas-asturias.json', {cache:'no-cache'})
-    .then(r => r.ok ? r.json() : null).catch(() => null)
-    .then(ra => {
-      RA = ra; if (!ra) return null;
-      raAlias = new Map();
-      ra.paradas.forEach((p, i) => { raAlias.set(p[0], i); (p[4] || []).forEach(a => raAlias.set(a, i)); });
-      conns = [];
-      ra.viajes.forEach((v, ti) => {
-        const e = v[6];
-        for (let k = 0; k + 3 < e.length; k += 3) conns.push([e[k+2], e[k+4], e[k], e[k+3], ti, k/3]);
-      });
-      conns.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      raTrips = new Map();
-      ra.viajes.forEach((v, ti) => { const k = v[0] + '|' + v[1]; if (!raTrips.has(k)) raTrips.set(k, []); raTrips.get(k).push(ti); });
-      return ra;
-    });
-  return raPromise;
-}
-const raIndex = id => raAlias?.get(id);
-const raName = i => RA.paradas[i][1];
-const raDate = m => new Date((RA.base + m) * 60000);
-
-// Búsqueda por rondas: ronda r = trayectos con r transbordos como máximo.
-// Así se obtiene, para cada número de transbordos, la llegada más temprana.
-const MAX_TRANSFERS = 2, TRANSFER_PENALTY = 15;   // un transbordo «cuesta» 15 min: solo compensa si ahorra más
-// Para cada tren, en qué parada de su recorrido pasa por el destino (-1 si no pasa)
-let destCache = {to: -1, pos: null};
-function destPositions(to){
-  if (destCache.to === to) return destCache.pos;
-  const pos = new Int16Array(RA.viajes.length).fill(-1);
-  RA.viajes.forEach((v, ti) => { const e = v[6]; for (let k = 0; k < e.length; k += 3) if (e[k] === to){ pos[ti] = k/3; break; } });
-  destCache = {to, pos};
-  return pos;
-}
-function rounds(from, to, t0){
-  const n = RA.paradas.length, nv = RA.viajes.length, INF = 1e12;
-  const destPos = destPositions(to);
-  let lo = 0, hi = conns.length;
-  while (lo < hi){ const mid = (lo + hi) >> 1; conns[mid][0] < t0 ? lo = mid + 1 : hi = mid; }
-  const res = [];
-  let prev = null, prevPar = null;
-  for (let r = 0; r <= MAX_TRANSFERS; r++){
-    const cur = prev ? Float64Array.from(prev) : new Float64Array(n).fill(INF);
-    const par = prevPar ? prevPar.slice() : new Array(n).fill(null);   // {ci, ei, r}
-    const enter = new Int32Array(nv).fill(-1);
-    for (let ci = lo; ci < conns.length; ci++){
-      const c = conns[ci];
-      if (c[0] >= cur[to] || c[0] > t0 + 36*60) break;
-      const ti = c[4];
-      if (enter[ti] === -1){
-        if (c[2] === from){ if (c[0] < t0) continue; }
-        else {
-          if (!prev) continue;                                   // ronda 0: solo se sube en el origen
-          const a = prev[c[2]];
-          if (a >= INF || a + MIN_TRANSFER > c[0] || c[0] - a > MAX_WAIT) continue;
-        }
-        enter[ti] = ci;
-      }
-      // Si este tren llega al destino, no se baja antes para hacer otro transbordo
-      if (destPos[ti] >= 0 && c[5] + 1 < destPos[ti]) continue;
-      if (c[1] < cur[c[3]]){ cur[c[3]] = c[1]; par[c[3]] = {ci, ei: enter[ti], r}; }
-    }
-    if (cur[to] < INF && (!res.length || cur[to] < res[res.length-1].arr)){
-      const legs = []; let s = to, rr = r, ok = true, guard = 0;
-      while (s !== from && guard++ < 10){
-        const pp = rr === r ? par[s] : roundsPar[rr][s];
-        if (!pp){ ok = false; break; }
-        const c = conns[pp.ci], ec = conns[pp.ei];
-        legs.unshift({ti: c[4], from: ec[2], to: c[3], dep: ec[0], arr: c[1], kFrom: ec[5], kTo: c[5] + 1});
-        s = ec[2]; rr = pp.r - 1;
-        if (s !== from && rr < 0){ ok = false; break; }
-      }
-      if (ok && s === from) res.push({legs, dep: legs[0].dep, arr: legs[legs.length-1].arr});
-    }
-    roundsPar[r] = par;
-    prev = cur; prevPar = par;
-  }
-  return res;
-}
-const roundsPar = [];
-function bestJourney(from, to, t){
-  const all = rounds(from, to, t);
-  if (!all.length) return null;
-  // Elige el de menor «coste»: llegada + 15 min por transbordo
-  return all.reduce((b, o) => (o.arr + TRANSFER_PENALTY * (o.legs.length-1) < b.arr + TRANSFER_PENALTY * (b.legs.length-1) ? o : b));
-}
-function planOptions(from, to, t0){
-  const out = []; let t = t0;
-  for (let i = 0; i < 60 && out.length < 6 && t < t0 + 36*60; i++){
-    const r = bestJourney(from, to, t);
-    if (r){ out.push(r); t = r.dep + 1; continue; }
-    // Sin trayecto desde t: probar desde la siguiente salida de la estación de origen
-    let ci = 0, hi = conns.length;
-    while (ci < hi){ const mid = (ci + hi) >> 1; conns[mid][0] <= t ? ci = mid + 1 : hi = mid; }
-    while (ci < conns.length && conns[ci][2] !== from) ci++;
-    if (ci >= conns.length) break;
-    t = conns[ci][0];
-  }
-  // Fuera las opciones peores que otra: sale antes (o igual), llega más tarde (o igual) y no tiene menos transbordos
-  const keep = out.filter(a => !out.some(b => b !== a && b.dep >= a.dep && b.arr <= a.arr && b.legs.length <= a.legs.length &&
-                                                (b.dep > a.dep || b.arr < a.arr || b.legs.length < a.legs.length)));
-  const seen = new Set();
-  return keep.filter(o => { const k = o.dep + '|' + o.arr; if (seen.has(k)) return false; seen.add(k); return true; })
-             .sort((a, b) => a.dep - b.dep).slice(0, 4);
-}
-function legLive(leg){
-  const v = RA.viajes[leg.ti], nowRel = Date.now()/60000 - RA.base;
-  if (Math.abs(leg.dep - nowRel) > 240) return null;
-  return v[0] === 0 ? delaysNum.get(v[3]) : delays.get(v[1]);
-}
-function lineChip(ri, tipo){
-  const r = VJ?.rutas?.[ri] || ['', '', ''], name = r[0] || r[1] || (tipo === 0 ? 'Tren' : 'Cercanías');
-  return `<span class="ln${tipo===0?' ld':''}"${tipo===1 && r[2] ? ` style="background:#${esc(r[2])}"` : ''}>${esc(name)}</span>`;
-}
-const routeColor = (ri, tipo) => { const c = VJ?.rutas?.[ri]?.[2]; return c ? '#' + c : `var(--${tipo===0?'ld':'cer'})`; };
-const plan = {from: null, to: null, opts: [], open: -1, focus: 'from'};
-function renderPlan(){
-  const box = $('pResults');
-  if (!RA){ box.innerHTML = '<p class="empty">Aún no hay horarios de rutas. Se generan en la próxima actualización de datos.</p>'; return; }
-  if (plan.from == null || plan.to == null){ box.innerHTML = '<p class="empty">Elige la estación de salida y la de llegada.</p>'; return; }
-  if (plan.from === plan.to){ box.innerHTML = '<p class="empty">La salida y la llegada son la misma estación.</p>'; return; }
-  const day = +$('pDay').value, [h, m] = ($('pTime').value || '').split(':').map(Number);
-  const d = new Date(); if (!isNaN(h)) d.setHours(h, m, 0, 0); d.setDate(d.getDate() + day);
-  plan.opts = planOptions(plan.from, plan.to, Math.floor(d.getTime()/60000) - RA.base);
-  if (!plan.opts.length){ box.innerHTML = '<p class="empty">No hay trayectos a partir de esa hora entre estas estaciones.</p>'; return; }
-  const askedDay = new Date(d); askedDay.setHours(0, 0, 0, 0);
-  const noneThatDay = raDate(plan.opts[0].dep).toDateString() !== askedDay.toDateString();
-  const notice = noneThatDay ? `<p class="empty" style="padding-bottom:0">No quedan trayectos ${day === 0 ? 'hoy' : 'ese día'} a partir de esa hora. Primeros del día siguiente:</p>` : '';
-  box.innerHTML = notice + '<div class="opts">' + plan.opts.map((o, i) => {
-    const dur = o.arr - o.dep, xf = o.legs.length - 1;
-    let risk = '', checked = false;
-    const nowRel = Date.now()/60000 - RA.base;
-    const legsHtml = o.legs.map((L, j) => {
-      const v = RA.viajes[L.ti], live = legLive(L), mins = live ? Math.round(live.delay/60) : 0;
-      let x = '';
-      if (j < o.legs.length - 1){
-        const N = o.legs[j+1], ln = legLive(N), nm = ln ? Math.round(ln.delay/60) : 0;
-        const wait = N.dep - L.arr, margin = (N.dep + Math.max(0, nm)) - (L.arr + Math.max(0, mins));
-        const bad = (live || ln) && margin < MIN_TRANSFER;
-        if ((live || ln) && L.arr - nowRel <= 180) checked = true;   // solo si el cambio es en las próximas horas
-        if (bad) risk = `<span class="risk">Transbordo en riesgo en ${esc(raName(L.to))}</span>`;
-        x = `<div class="xfer${bad?' bad':''}">Transbordo en ${esc(raName(L.to))} · ${bad ? `con el retraso quedan ${Math.max(0,margin)} min` : `espera ${wait} min`}</div>`;
-      }
-      const num = v[3] || cerNumFromTrip(v[1]);
-      return `<div class="leg" style="--c:${routeColor(v[2], v[0])}">
-        <div class="h">${hhmm(raDate(L.dep))}</div><div><b>${esc(raName(L.from))}</b></div>
-        <div class="tr">${lineChip(v[2], v[0])} Tren ${esc(num)} · dirección ${esc(v[0]===1 && v[4] ? v[4] : stName(v[5]))} ${delayBadge(live)}</div>
-        <div class="h">${hhmm(raDate(L.arr))}</div><div>${esc(raName(L.to))}</div>
-      </div>${x}`;
-    }).join('');
-    const chips = o.legs.map(L => lineChip(RA.viajes[L.ti][2], RA.viajes[L.ti][0])).join(' <span>›</span> ');
-    return `<div class="opt">
-      <button class="sum" onclick="planToggle(${i})" aria-expanded="${plan.open===i}">
-        <div class="tt"><b>${dayTag(o.dep)}${hhmm(raDate(o.dep))} → ${hhmm(raDate(o.arr))}${raDate(o.arr).toDateString() !== raDate(o.dep).toDateString() ? '<small style="font:600 12px var(--body);color:var(--warn);margin-left:6px">día siguiente</small>' : ''}</b><span>${dur} min · ${xf ? xf + ' transbordo' + (xf > 1 ? 's' : '') : 'directo'}</span></div>
-        <div class="ch">${chips}${xf ? ` <span>· cambio en ${o.legs.slice(0,-1).map(L => esc(raName(L.to))).join(', ')}</span>` : ''}</div>
-        ${risk || (checked && xf ? '<span class="okm">Transbordo asegurado con los retrasos actuales</span>' : '')}
-      </button>
-      ${plan.open === i ? `<div class="legs">${legsHtml}</div><button class="mapgo" onclick="planMap(${i})">Ver en el mapa</button>` : ''}
-    </div>`;
-  }).join('') + '</div>';
-}
-function dayTag(m){
-  const d = raDate(m), t = new Date(), tm = new Date(); tm.setDate(t.getDate() + 1);
-  if (d.toDateString() === t.toDateString()) return '';
-  return `<small style="font:600 12px var(--body);color:var(--warn);margin-right:6px">${d.toDateString() === tm.toDateString() ? 'Mañana' : d.toLocaleDateString('es-ES',{weekday:'short'})}</small>`;
-}
-window.planToggle = i => { plan.open = plan.open === i ? -1 : i; renderPlan(); };
-window.planMap = i => {
-  const o = plan.opts[i]; if (!o) return;
-  routeLayer.clearLayers(); keepRoute = true;
-  const all = [];
-  o.legs.forEach(lg => {
-    const e = RA.viajes[lg.ti][6], pts = [];
-    for (let k = lg.kFrom; k <= lg.kTo; k++){ const p = RA.paradas[e[k*3]]; if (p[2] != null) pts.push([p[2], p[3]]); }
-    const color = routeColor(RA.viajes[lg.ti][2], RA.viajes[lg.ti][0]);
-    const col = color.startsWith('var') ? getComputedStyle(document.documentElement).getPropertyValue(color.slice(4,-1)).trim() : color;
-    L.polyline(pts, {color:'#fff', weight:9, opacity:.9, interactive:false}).addTo(routeLayer);
-    L.polyline(pts, {color:col, weight:6, interactive:false}).addTo(routeLayer);
-    pts.forEach((ll, j) => L.circleMarker(ll, {radius: j===0||j===pts.length-1 ? 7 : 4, weight:3, color:col, fillColor:'#fff', fillOpacity:1, interactive:false}).addTo(routeLayer));
-    all.push(...pts);
-  });
-  [o.legs[0].from, ...o.legs.map(lg => lg.to)].forEach(si => {
-    const p = RA.paradas[si]; if (p[2] == null) return;
-    L.circleMarker([p[2], p[3]], {radius:1, opacity:0, fillOpacity:0}).bindTooltip(p[1], {className:'stn', permanent:true, direction:'top', offset:[0,-8]}).addTo(routeLayer);
-  });
-  $('planSheet').hidden = true;
-  if (all.length) map.fitBounds(L.latLngBounds(all).pad(.2), {paddingTopLeft:[30,100], paddingBottomRight:[30,190]});
-};
-function planSuggest(which){
-  plan.focus = which;
-  const q = norm($(which === 'from' ? 'pFrom' : 'pTo').value.trim());
-  const box = $('pSugg');
-  if (!RA || q.length < 2){ box.innerHTML = ''; return; }
-  const hits = RA.paradas.map((p, i) => [i, p[1]]).filter(([, n]) => norm(n).includes(q))
-    .sort((a, b) => norm(a[1]).indexOf(q) - norm(b[1]).indexOf(q) || a[1].length - b[1].length).slice(0, 6);
-  box.innerHTML = hits.map(([i, n]) => `<button onclick="planPick(${i})">${esc(n)}</button>`).join('') ||
-    '<p class="empty">No hay ninguna estación con ese nombre en Asturias.</p>';
-}
-window.planPick = i => {
-  plan[plan.focus] = i;
-  $(plan.focus === 'from' ? 'pFrom' : 'pTo').value = raName(i);
-  $('pSugg').innerHTML = ''; plan.open = -1;
-  store.set('plan', JSON.stringify({from: plan.from != null ? RA.paradas[plan.from][0] : null, to: plan.to != null ? RA.paradas[plan.to][0] : null}));
-  if (plan.focus === 'from' && plan.to == null) $('pTo').focus(); else $('pFrom').blur(), $('pTo').blur();
-  renderPlan();
-};
-['from', 'to'].forEach(w => {
-  const el = $(w === 'from' ? 'pFrom' : 'pTo');
-  el.addEventListener('input', () => { plan[w] = null; planSuggest(w); });
-  el.addEventListener('focus', () => { el.select(); planSuggest(w); });
-});
-$('pSwap').onclick = () => {
-  [plan.from, plan.to] = [plan.to, plan.from];
-  [$('pFrom').value, $('pTo').value] = [$('pTo').value, $('pFrom').value];
-  plan.open = -1; renderPlan();
-};
-function setNow(){ const d = new Date(); $('pDay').value = '0'; $('pTime').value = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
-$('pNow').onclick = () => { setNow(); plan.open = -1; renderPlan(); };
-$('pDay').onchange = $('pTime').onchange = () => { plan.open = -1; renderPlan(); };
-async function openPlan(){
-  openSheet('planSheet'); $('pResults').innerHTML = '<p class="empty">Cargando horarios…</p>';
-  if (!$('pTime').value) setNow();
-  await loadRA();
-  if (RA && plan.from == null && plan.to == null){
-    try{ const s = JSON.parse(store.get('plan') || '{}');
-      if (s.from != null && raIndex(s.from) != null){ plan.from = raIndex(s.from); $('pFrom').value = raName(plan.from); }
-      if (s.to != null && raIndex(s.to) != null){ plan.to = raIndex(s.to); $('pTo').value = raName(plan.to); }
-    }catch{}
-  }
-  renderPlan();
-}
-$('planBtn').onclick = openPlan;
-window.planFromStation = async (id, which) => {
-  await loadRA(); const i = raIndex(id); if (i == null) return;
-  plan[which] = i; $(which === 'from' ? 'pFrom' : 'pTo').value = raName(i);
-  plan.open = -1; setNow(); await openPlan();
-  if (which === 'from' && plan.to == null) $('pTo').focus();
-};
-
-/* ---------- Avisos ---------- */
-function nucleoOf(routeId){ return NUCLEOS[String(routeId).slice(0,2)] || 'Otros'; }
-function parseAlerts(data){
-  return (data.entity || []).filter(x => x.alert).map(x => {
-    const a = x.alert, ie = a.informedEntity || [];
-    const tr = (a.descriptionText?.translation || a.headerText?.translation || []);
-    const text = (tr.find(t => (t.language||'es').startsWith('es')) || tr[0] || {}).text || '';
-    const routes = [...new Set(ie.map(i => i.routeId).filter(Boolean))];
-    const trips = ie.map(i => i.trip?.tripId).filter(Boolean);
-    const nucleos = new Set(routes.map(nucleoOf));
-    if (!nucleos.size) nucleos.add('Otros');
-    return {id:x.id, text, start:+(a.activePeriod?.[0]?.start || 0), routes, trips, nucleos};
-  }).filter(a => a.text).sort((a,b) => b.start - a.start);
-}
-function lineChips(a){
-  const names = new Map();
-  for (const r of a.routes){
-    const ri = VJ?.rutaId?.[r], ruta = ri != null ? VJ.rutas[ri] : null;
-    const name = ruta?.[0] || lineFromTrip(r);
-    if (name && !names.has(name.toUpperCase())) names.set(name.toUpperCase(), ruta?.[2] ? '#'+ruta[2] : null);
-  }
-  return [...names].sort().map(([n,c]) => `<span class="ln"${c?` style="background:${esc(c)}"`:''}>${esc(n)}</span>`).join('');
-}
-let alertFilter = null, alertOnly = null;
-const byName = (a,b) => (a==='Otros')-(b==='Otros') || a.localeCompare(b,'es');
-function renderAlerts(){
-  const counts = {};
-  alerts.forEach(a => a.nucleos.forEach(n => counts[n] = (counts[n]||0)+1));
-  $('nucleos').innerHTML = alertOnly ? `<button aria-pressed="true" data-n="">Esta línea · ver todos</button>`
-    : `<button aria-pressed="${!alertFilter}" data-n="">Todos ${alerts.length}</button>` +
-      Object.keys(counts).sort(byName).map(n => `<button aria-pressed="${alertFilter===n}" data-n="${esc(n)}">${esc(n)} ${counts[n]}</button>`).join('');
-  const list = alerts.filter(a => alertOnly ? alertOnly.includes(a.id) : (!alertFilter || a.nucleos.has(alertFilter)));
-  const groups = {};
-  list.forEach(a => { const g = [...a.nucleos][0]; (groups[g] ||= []).push(a); });
-  $('alertsList').innerHTML = list.length ? Object.keys(groups).sort(byName).map(g =>
-    `<div class="group">${esc(g)}</div>` + groups[g].map(a => `<div class="alert">
-      <div class="lines">${lineChips(a)}</div>
-      <p>${esc(a.text)}</p>
-      ${a.start ? `<time>Desde ${new Date(a.start*1000).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time>` : ''}
-    </div>`).join('')).join('') : '<p class="empty">No hay avisos ahora mismo.</p>';
-}
-$('nucleos').addEventListener('click', ev => {
-  const b = ev.target.closest('button'); if (!b) return;
-  alertOnly = null; alertFilter = b.dataset.n || null; renderAlerts();
-});
-window.openAlerts = ids => { alertOnly = ids; alertFilter = null; renderAlerts(); map.closePopup(); openSheet('alertsSheet'); };
-$('alertsBtn').onclick = () => { alertOnly = null; renderAlerts(); openSheet('alertsSheet'); };
-
-/* ---------- Red ---------- */
-async function getJson(url){
-  const r = await fetch(proxy ? proxy + encodeURIComponent(url) : url, {cache:'no-store'});
-  if (!r.ok) throw new Error('HTTP '+r.status);
-  return r.json();
-}
-function loadDelays(data, ld){
-  for (const x of data.entity || []){
-    const tu = x.tripUpdate; if (!tu?.trip?.tripId) continue;
-    const delay = tu.delay ?? tu.stopTimeUpdate?.[0]?.arrival?.delay ?? tu.stopTimeUpdate?.[0]?.departure?.delay ?? 0;
-    const v = {delay:+delay, cancelled: tu.trip.scheduleRelationship === 'CANCELED' || /^TUCANCEL/.test(x.id)};
-    delays.set(tu.trip.tripId, v);
-    if (ld) delaysNum.set(tu.trip.tripId.slice(0,5).replace(/^0+/, ''), v);
-  }
-}
-let tick = 0;
-async function refresh(){
-  const withAlerts = tick++ % 3 === 0;
-  const keys = ['posLd','posCer','tuLd','tuCer', ...(withAlerts ? ['alerts'] : [])];
-  const res = await Promise.allSettled(keys.map(k => getJson(FEEDS[k])));
-  const got = Object.fromEntries(keys.map((k,i) => [k, res[i].status==='fulfilled' ? res[i].value : null]));
-  if (got.tuLd || got.tuCer){ delays.clear(); delaysNum.clear(); got.tuLd && loadDelays(got.tuLd, true); got.tuCer && loadDelays(got.tuCer, false); }
-  if (got.alerts){ alerts = parseAlerts(got.alerts); $('nAl').textContent = alerts.length; if (!$('alertsSheet').hidden) renderAlerts(); }
-  if (got.posLd) render('ld', got.posLd);
-  if (got.posCer) render('cer', got.posCer);
-  refreshMarkersOnly();
-  if (!$('favsSheet').hidden) renderFavs();
-  if (!$('stationSheet').hidden) renderStation();
-  if (!$('planSheet').hidden && plan.opts.length) renderPlan();
-
-  const ok = !!(got.posLd || got.posCer), st = $('status');
-  const now = new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  const total = markers.ld.size + markers.cer.size;
-  st.className = 'status' + (ok ? '' : ' err');
-  st.innerHTML = '<span class="dot"></span>' + (!ok ? (navigator.onLine === false ? 'Sin conexión a internet' : 'Sin conexión con Renfe · reintento en 20 s')
-    : total === 0 ? `Ningún tren circulando ahora · ${now}` : `Actualizado ${now}`);
-  $('banner').hidden = ok || !!proxy;
-}
-
-/* ---------- Controles ---------- */
-function applyFilters(){
-  for (const k of ['ld','cer']){
-    $(k==='ld'?'fLd':'fCer').setAttribute('aria-pressed', show[k]);
-    show[k] ? map.addLayer(layers[k]) : map.removeLayer(layers[k]);
-  }
-}
-$('fLd').onclick = () => { show.ld = !show.ld; store.set('show_ld', show.ld?'1':'0'); applyFilters(); };
-$('fCer').onclick = () => { show.cer = !show.cer; store.set('show_cer', show.cer?'1':'0'); applyFilters(); };
-const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-let searchT;
-function closeResults(){ $('results').hidden = true; $('q').blur(); }
-function clearSearch(){
-  clearTimeout(searchT);
-  $('q').value = ''; $('qClear').hidden = true; $('results').hidden = true; $('results').innerHTML = '';
-  $('q').blur(); refreshMarkersOnly();
-}
-$('qClear').addEventListener('click', clearSearch);
-$('q').addEventListener('keydown', ev => { if (ev.key === 'Escape') clearSearch(); });
-$('q').addEventListener('focus', () => { if ($('results').innerHTML && $('q').value.trim().length >= 3) $('results').hidden = false; });
-$('results').addEventListener('click', ev => { if (ev.target.closest('button')) closeResults(); });
-map.on('click dragstart', () => { if (!$('results').hidden || document.activeElement === $('q')) closeResults(); });
-$('q').addEventListener('input', () => {
-  $('qClear').hidden = !$('q').value;
-  clearTimeout(searchT);
-  searchT = setTimeout(() => {
-    refreshMarkersOnly();
-    const q = $('q').value.trim();
-    // Estaciones que coinciden
-    const res = $('results');
-    if (q.length >= 3 && VJ?.conSalidas){
-      const nq = norm(q);
-      const hits = VJ.conSalidas.map(id => [id, stName(id)]).filter(([, n]) => norm(n).includes(nq))
-        .sort((a,b) => norm(a[1]).indexOf(nq) - norm(b[1]).indexOf(nq) || a[1].length - b[1].length).slice(0, 4);
-      res.innerHTML = hits.map(([id, n]) => `<button onclick="openStation(${arg(id)})">${esc(n)}<span>Salidas →</span></button>`).join('');
-      res.hidden = !hits.length;
-    } else res.hidden = true;
-    if (q.length < 2) return;
-    const hits = [];
-    for (const k of ['ld','cer']) if (show[k]) for (const m of markers[k].values()) if (matches(entityOf.get(m),k,q)) hits.push(m);
-    if (hits.length === 1){ map.setView(hits[0].getLatLng(), Math.max(map.getZoom(), 11)); hits[0].openPopup(); }
-    else if (hits.length > 1) map.fitBounds(L.latLngBounds(hits.map(m => m.getLatLng())).pad(.2), {maxZoom:12});
-  }, 350);
-});
-$('locate').onclick = () => {
-  if (!navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition(p => {
-    map.setView([p.coords.latitude, p.coords.longitude], 12);
-    L.circleMarker([p.coords.latitude, p.coords.longitude], {radius:7, color:'#3b82f6', fillOpacity:.9}).addTo(map);
-  });
-};
-function openSheet(id){ document.querySelectorAll('.sheet').forEach(s => s.hidden = s.id !== id); }
-document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.sheet').hidden = true);
-const APP_URL = location.origin + location.pathname.replace(/index\.html$/, '');
-$('settingsBtn').onclick = () => {
-  $('proxy').value = proxy;
-  $('appUrl').textContent = APP_URL.replace(/^https?:\/\//, '');
-  $('verInfo').textContent = 'Versión ' + APP_VERSION;
-  $('datosInfo').textContent = VJ ? `Estaciones, recorridos y horarios actualizados el ${new Date(VJ.generado).toLocaleString('es-ES',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.`
-    : 'Aún no hay estaciones ni horarios: falta que se ejecute la tarea «Actualizar datos de Renfe» en GitHub.';
-  openSheet('settingsSheet');
-};
-$('shareBtn').onclick = async () => {
-  const data = {title:'Trenes en Vivo', text:'Mira dónde van los trenes de Renfe en tiempo real:', url:APP_URL};
-  try { if (navigator.share){ await navigator.share(data); return; } } catch(err){ if (err?.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(APP_URL); $('shareBtn').textContent = 'Copiado'; setTimeout(() => $('shareBtn').textContent = 'Compartir', 2000); }
-  catch { const r = document.createRange(); r.selectNodeContents($('appUrl')); getSelection().removeAllRanges(); getSelection().addRange(r); }
-};
-$('save').onclick = () => { proxy = $('proxy').value.trim() || PROXY_DEFAULT; store.set('proxy', proxy); $('settingsSheet').hidden = true; tick = 0; refresh(); };
-$('resetProxy').onclick = () => { proxy = PROXY_DEFAULT; $('proxy').value = proxy; store.set('proxy', ''); tick = 0; refresh(); };
-
-/* ---------- Instalar en el móvil ---------- */
-const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let deferredPrompt = null;
-function showInstall(text, canPrompt){
-  if (standalone || store.get('installSeen')) return;
-  $('installTxt').textContent = text; $('installGo').hidden = !canPrompt; $('install').hidden = false;
-}
-$('installX').onclick = () => { $('install').hidden = true; store.set('installSeen', '1'); };
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; showInstall('Instálala en tu móvil para abrirla como una app más.', true); });
-$('installGo').onclick = async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; $('installX').onclick(); };
-if (isIOS) setTimeout(() => showInstall('Pulsa el botón Compartir de Safari y elige «Añadir a pantalla de inicio».', false), 4000);
-
-/* ---------- Funcionar sin conexión ---------- */
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-window.addEventListener('online', () => refresh());
-window.addEventListener('offline', () => { $('status').className = 'status err'; $('status').innerHTML = '<span class="dot"></span>Sin conexión a internet'; });
-
-applyFilters();
-renderFavs();
-refresh();
-setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin=""></script>
+<script type="module" src="src/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,7 @@
+_site/
+_preview/
+datos/
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
