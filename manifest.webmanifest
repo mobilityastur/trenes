@@ -1,7 +1,7 @@
 {
   "name": "Trenes en Vivo",
   "short_name": "Trenes",
-  "description": "Posición en tiempo real de los trenes de Renfe en España, con retrasos, recorridos y salidas por estación.",
+  "description": "Posición en tiempo real de los trenes de Renfe en España, con rutas por poblaciones y transbordos en Asturias.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
@@ -10,6 +10,16 @@
   "theme_color": "#14181f",
   "icons": [
     { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Cómo ir en Asturias",
+      "short_name": "Cómo ir",
+      "description": "Buscar trayectos con transbordos por Asturias",
+      "url": "./?plan=1"
+    }
   ]
 }

@@ -1,0 +1,88 @@
+{
+  "version": "2.0.0",
+  "proxyDefault": "https://trenes.navamar2002.workers.dev/?url=",
+  "liveBatchUrl": "",
+  "refreshMs": 20000,
+  "dataWindowDays": 4,
+  "defaultZone": "asturias",
+  "zones": {
+    "asturias": {
+      "name": "Asturias",
+      "nucleo": "20",
+      "center": [43.38, -5.82],
+      "zoom": 10,
+      "bbox": {
+        "minLat": 42.85,
+        "maxLat": 43.70,
+        "minLon": -7.20,
+        "maxLon": -4.50
+      },
+      "dataFile": "datos/rutas-asturias.json",
+      "mergeRadiusM": 250,
+      "footpathMaxM": 650,
+      "walkSpeedMpm": 70,
+      "defaultMinTransferMin": 3,
+      "interchangeMinTransferMin": {
+        "15211": 5,
+        "15410": 5,
+        "16403": 4,
+        "05509": 3,
+        "05325": 3
+      },
+      "poblaciones": [
+        { "name": "Oviedo", "aliases": ["Uviéu", "Oviedo centro"], "stops": ["15211", "15218", "15217", "05300", "05301", "05302", "05304", "05311", "05504", "05505"] },
+        { "name": "Gijón", "aliases": ["Xixón", "Sanz Crespo"], "stops": ["15410", "15401", "15400", "05203", "05405", "05407"] },
+        { "name": "Avilés", "aliases": ["Avilés centro"], "stops": ["16403", "05221", "16401", "16402", "16405", "05219"] },
+        { "name": "Langreo", "aliases": ["Llangréu", "La Felguera", "Sama"], "stops": ["16008", "05426", "16009", "05427", "16010", "16006", "16005", "05421"] },
+        { "name": "Mieres", "aliases": ["Mieres del Camino"], "stops": ["15203", "15205", "15202", "15200", "05373", "05375", "05361", "05371"] },
+        { "name": "Siero", "aliases": ["Pola de Siero", "El Berrón", "Lugones"], "stops": ["05513", "05509", "05511", "05507", "05508", "05517", "15212"] },
+        { "name": "San Martín del Rey Aurelio", "aliases": ["El Entrego", "L'Entregu", "Sotrondio", "Blimea", "SMRA"], "stops": ["16011", "05432", "05435", "05436", "05437", "05439"] },
+        { "name": "Laviana", "aliases": ["Pola de Laviana", "Llaviana"], "stops": ["05443", "05441"] },
+        { "name": "Lena", "aliases": ["Pola de Lena", "La Pola"], "stops": ["15122", "15123", "15121", "15120", "15119", "15118"] },
+        { "name": "Aller", "aliases": ["Moreda", "Cabañaquinta", "Collanzo"], "stops": ["05379", "05385", "05389", "05376", "05377", "05381", "05383"] },
+        { "name": "Grado", "aliases": ["Grau"], "stops": ["05317", "05316", "05315", "05313"] },
+        { "name": "Castrillón", "aliases": ["Piedras Blancas", "Salinas", "Raíces"], "stops": ["05227", "05225", "05224", "05229", "05231"] },
+        { "name": "Carreño", "aliases": ["Candás"], "stops": ["05211", "05210", "05208", "05209", "05213", "05215"] },
+        { "name": "Llanera", "aliases": ["Lugo de Llanera", "Villabona"], "stops": ["15300", "15301", "15305", "16301"] },
+        { "name": "Corvera", "aliases": ["Nubledo", "Los Campos", "Cancienes", "Trasona"], "stops": ["16400", "16408", "16302", "05217", "05216"] },
+        { "name": "Pravia", "aliases": [], "stops": ["05325", "05239", "05241", "05237"] },
+        { "name": "Cudillero", "aliases": ["Cuideiru", "Soto de Luiña"], "stops": ["05245", "05244", "05247", "05249", "05255", "05259"] },
+        { "name": "Muros de Nalón", "aliases": ["San Esteban de Pravia"], "stops": ["05243", "05329", "05327"] },
+        { "name": "Soto del Barco", "aliases": [], "stops": ["05233", "05232", "05235"] },
+        { "name": "Noreña", "aliases": [], "stops": ["05413"] },
+        { "name": "Nava", "aliases": [], "stops": ["05523", "05521", "05522", "05525", "05527"] },
+        { "name": "Piloña", "aliases": ["Infiesto", "L'Infiestu"], "stops": ["05533", "05534", "05535", "05537", "05531"] },
+        { "name": "Parres", "aliases": ["Arriondas", "Les Arriondes"], "stops": ["05543", "05542", "05541", "05539", "05545"] },
+        { "name": "Ribadesella", "aliases": ["Ribeseya"], "stops": ["05553", "05551", "05549", "05555"] },
+        { "name": "Llanes", "aliases": ["Posada de Llanes", "Nueva de Llanes"], "stops": ["05571", "05563", "05559", "05561", "05565", "05567", "05569", "05573", "05575"] },
+        { "name": "Ribadedeva", "aliases": ["Colombres", "Unquera"], "stops": ["05579", "05649"] },
+        { "name": "Valdés", "aliases": ["Luarca", "Lluarca", "Cadavedo"], "stops": ["05275", "05267", "05271", "05273", "05277", "05279"] },
+        { "name": "Navia", "aliases": [], "stops": ["05283", "05281", "05285"] },
+        { "name": "El Franco / Coaña", "aliases": ["La Caridad", "A Caridá", "Coaña"], "stops": ["05291", "05289", "05287"] },
+        { "name": "Tapia de Casariego", "aliases": ["Tapia"], "stops": ["05293", "05295"] },
+        { "name": "Castropol / Vegadeo", "aliases": ["Vegadeo", "Castropol", "A Veiga"], "stops": ["05299", "05197", "05199", "05297"] }
+      ]
+    },
+    "espana": {
+      "name": "Toda España",
+      "nucleo": null,
+      "center": [40.2, -3.7],
+      "zoom": 6
+    }
+  },
+  "gps": {
+    "nearStationM": 400,
+    "stopAgreeM": 700,
+    "maxSegDistM": 3000,
+    "moveThresholdM": 30,
+    "staleMin": 3,
+    "freshMin": 2,
+    "maxEstDiffStops": 2
+  },
+  "planner": {
+    "maxTransfers": 2,
+    "maxWaitMin": 60,
+    "transferPenaltyMin": 15,
+    "maxOptions": 4
+  }
+}
