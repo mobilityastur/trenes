@@ -66,10 +66,30 @@ test('distM y segDistProj calculan distancias y proyección en segmento', () => 
   assert.ok(proj.dist < 100);
 });
 
-test('config.json y sw.js mantienen versiones sincronizadas', () => {
+test('config.json, src/config.js y sw.js mantienen versiones sincronizadas', () => {
   const cfg = JSON.parse(fs.readFileSync(new URL('../config.json', import.meta.url), 'utf8'));
+  const cfgJs = fs.readFileSync(new URL('../src/config.js', import.meta.url), 'utf8');
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   const m = sw.match(/const VERSION = 'trenes-([^']+)'/);
+  const mJs = cfgJs.match(/version:\s*'([^']+)'/);
   assert.ok(m, 'sw.js debe declarar VERSION');
+  assert.ok(mJs, 'src/config.js debe declarar version');
   assert.equal(m[1], cfg.version);
+  assert.equal(mJs[1], cfg.version);
+});
+
+test('index.html carga Leaflet desde jsDelivr y registra sw.js de inmediato', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /https:\/\/cdn\.jsdelivr\.net\/npm\/leaflet@1\.9\.4\/dist\/leaflet\.css/);
+  assert.match(html, /https:\/\/cdn\.jsdelivr\.net\/npm\/leaflet@1\.9\.4\/dist\/leaflet\.js/);
+  assert.doesNotMatch(html, /https:\/\/unpkg\.com\/leaflet/);
+  assert.match(html, /navigator\.serviceWorker\.register\('sw\.js'\)/);
+});
+
+test('sw.js protege primeroCache contra respuestas opaque en modo cors y src/config.js evita structuredClone', () => {
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const cfgJs = fs.readFileSync(new URL('../src/config.js', import.meta.url), 'utf8');
+  assert.match(sw, /req\.mode === 'cors' && hit\.type === 'opaque'/);
+  assert.match(sw, /cdn\\\.jsdelivr\\\.net/);
+  assert.doesNotMatch(cfgJs, /structuredClone/);
 });

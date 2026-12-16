@@ -1,6 +1,6 @@
 // Trenes en Vivo · service worker
 // Guarda la app para que abra rápido y funcione sin conexión (con timeout en red lenta).
-const VERSION = 'trenes-2.0.0';
+const VERSION = 'trenes-2.0.1';
 const BASICOS = [
   './',
   'index.html',
@@ -65,9 +65,9 @@ async function networkWithTimeout(req, timeoutMs = 3500) {
 async function primeroCache(req) {
   const cache = await caches.open(VERSION);
   const hit = await cache.match(req);
-  if (hit) return hit;
+  if (hit && !(req.mode === 'cors' && hit.type === 'opaque')) return hit;
   const r = await fetch(req);
-  if (r.ok || r.type === 'opaque') cache.put(req, r.clone());
+  if (r.ok || (r.type === 'opaque' && req.mode !== 'cors')) cache.put(req, r.clone());
   return r;
 }
 
@@ -91,7 +91,7 @@ self.addEventListener('fetch', e => {
   }
 
   // Librería del mapa y tipografías: se guardan la primera vez
-  if (/unpkg\.com|fonts\.(googleapis|gstatic)\.com/.test(url.hostname)) {
+  if (/cdn\.jsdelivr\.net|unpkg\.com|fonts\.(googleapis|gstatic)\.com/.test(url.hostname)) {
     e.respondWith(primeroCache(req));
   }
 });

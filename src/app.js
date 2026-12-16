@@ -26,6 +26,36 @@ const NUCLEOS = {
 };
 
 async function boot() {
+  if (typeof window.L === 'undefined') {
+    const st = $('status');
+    if (st) {
+      st.className = 'status err';
+      st.innerHTML = '<span class="dot"></span>Error cargando el mapa · recargando…';
+    }
+    let retried = false;
+    try { retried = sessionStorage.getItem('leaflet_retry') === '1'; } catch {}
+    if (!retried) {
+      try { sessionStorage.setItem('leaflet_retry', '1'); } catch {}
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations()
+          .then(regs => Promise.all(regs.map(r => r.update().catch(() => {}))))
+          .finally(() => location.reload());
+      } else {
+        location.reload();
+      }
+      return;
+    }
+    if (st) {
+      st.innerHTML = '<span class="dot"></span>No se pudo cargar el mapa · <button id="retryBoot" style="border:1px solid currentColor;background:none;color:inherit;border-radius:6px;padding:1px 7px;font:600 11px var(--body);cursor:pointer">Reintentar</button>';
+      $('retryBoot')?.addEventListener('click', () => {
+        try { sessionStorage.removeItem('leaflet_retry'); } catch {}
+        location.reload();
+      });
+    }
+    return;
+  }
+  try { sessionStorage.removeItem('leaflet_retry'); } catch {}
+
   const cfg = await loadConfig();
 
   let proxy = store.get('proxy') || cfg.proxyDefault;
@@ -470,10 +500,7 @@ async function boot() {
     setTimeout(() => showInstall('Pulsa el botón Compartir de Safari y elige «Añadir a pantalla de inicio».', false), 4000);
   }
 
-  /* ---------- Service worker y eventos de conectividad ---------- */
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-  }
+  /* ---------- Eventos de conectividad ---------- */
   window.addEventListener('online', () => refresh());
   window.addEventListener('offline', () => {
     $('status').className = 'status err';
@@ -509,4 +536,11 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 }
 
-boot();
+boot().catch(err => {
+  const st = $('status');
+  if (st) {
+    st.className = 'status err';
+    st.innerHTML = '<span class="dot"></span>Error al iniciar la app · recarga la página';
+  }
+  console.error(err);
+});
