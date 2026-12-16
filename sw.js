@@ -1,6 +1,6 @@
 // Trenes en Vivo · service worker
 // Guarda la app para que abra rápido y funcione sin conexión (con timeout en red lenta).
-const VERSION = 'trenes-2.0.1';
+const VERSION = 'trenes-2.0.2';
 const BASICOS = [
   './',
   'index.html',

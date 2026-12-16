@@ -3,7 +3,7 @@
  */
 
 export const DEFAULT_CONFIG = {
-  version: '2.0.1',
+  version: '2.0.2',
   proxyDefault: 'https://trenes.navamar2002.workers.dev/?url=',
   liveBatchUrl: '',
   refreshMs: 20000,

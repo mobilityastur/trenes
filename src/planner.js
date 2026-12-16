@@ -5,6 +5,12 @@
 
 import { distM, norm } from './utils.js';
 
+const stripStopWords = s =>
+  norm(s)
+    .replace(/\b(de|del|la|las|los|el)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 export function buildPlannerIndex(ra, cfg) {
   const raAlias = new Map();
   const paradas = ra?.paradas || [];
@@ -31,6 +37,7 @@ export function buildPlannerIndex(ra, cfg) {
   });
 
   const normNames = paradas.map(p => norm(p[1]));
+  const cleanNames = paradas.map(p => stripStopWords(p[1]));
 
   const footpaths = new Map();
   const addFoot = (a, b, walkMin, d) => {
@@ -45,27 +52,40 @@ export function buildPlannerIndex(ra, cfg) {
     }
   }
 
-  const astPobs = cfg?.zones?.asturias?.poblaciones || [];
-  const poblaciones = [];
-  for (const p of astPobs) {
-    const stops = [];
+  const resolveStopList = ids => {
+    const out = [];
     const seen = new Set();
-    for (const sid of p.stops || []) {
+    for (const sid of ids || []) {
       const idx = raAlias.get(sid);
       if (idx != null && !seen.has(idx)) {
         seen.add(idx);
-        stops.push(idx);
+        out.push(idx);
       }
     }
-    if (stops.length) {
-      const terms = [p.name, ...(p.aliases || [])].map(norm).filter(Boolean);
-      poblaciones.push({
-        name: p.name,
-        normName: norm(p.name),
-        aliases: p.aliases || [],
-        normTerms: terms,
-        stops
-      });
+    return out;
+  };
+
+  const astPobs = cfg?.zones?.asturias?.poblaciones || [];
+  const poblaciones = [];
+  const stopTowns = new Map();
+  for (const p of astPobs) {
+    const stops = resolveStopList(p.stops);
+    if (!stops.length) continue;
+    const urbanStops = resolveStopList(p.urbanStops);
+    const terms = [p.name, ...(p.aliases || [])].map(norm).filter(Boolean);
+    const cleanTerms = [p.name, ...(p.aliases || [])].map(stripStopWords).filter(Boolean);
+    poblaciones.push({
+      name: p.name,
+      normName: norm(p.name),
+      cleanName: stripStopWords(p.name),
+      aliases: p.aliases || [],
+      normTerms: terms,
+      cleanTerms,
+      stops,
+      urbanStops: urbanStops.length >= 2 ? urbanStops : null
+    });
+    for (const s of stops) {
+      if (!stopTowns.has(s)) stopTowns.set(s, p.name);
     }
   }
 
@@ -75,8 +95,10 @@ export function buildPlannerIndex(ra, cfg) {
     conns,
     raTrips,
     normNames,
+    cleanNames,
     footpaths,
     poblaciones,
+    stopTowns,
     _destCache: { key: '', pos: null }
   };
 }
@@ -92,48 +114,92 @@ export function searchPlaces(query, index) {
   if (!index?.ra) return [];
   const q = norm(query).trim();
   if (q.length < 2) return [];
+  const qc = stripStopWords(query);
 
-  const pobHits = [];
+  const paradas = index.ra.paradas;
+  const stHits = [];
+  const directSet = new Set();
+  for (let i = 0; i < paradas.length; i++) {
+    const nn = index.normNames[i];
+    const cn = index.cleanNames?.[i] || nn;
+    const pNorm = nn.indexOf(q);
+    const pClean = qc.length >= 3 ? cn.indexOf(qc) : -1;
+    if (pNorm < 0 && pClean < 0) continue;
+    const pos = pNorm >= 0 && pClean >= 0 ? Math.min(pNorm, pClean) : (pNorm >= 0 ? pNorm : pClean);
+    const exact = (nn === q || (qc.length >= 3 && cn === qc)) ? 1 : 0;
+    const prefix = (nn.startsWith(q) || (qc.length >= 3 && cn.startsWith(qc))) ? 1 : 0;
+    directSet.add(i);
+    stHits.push({
+      type: 'estacion',
+      label: paradas[i][1],
+      stops: [i],
+      count: 1,
+      pos,
+      exact,
+      prefix,
+      len: paradas[i][1].length
+    });
+  }
+  stHits.sort((a, b) =>
+    (b.exact - a.exact) ||
+    (b.prefix - a.prefix) ||
+    (a.pos - b.pos) ||
+    (a.len - b.len)
+  );
+
+  const urbanHits = [];
+  const townDiscovered = [];
+  const seenTownStop = new Set(directSet);
+  const matchingPobs = [];
+
   for (const p of index.poblaciones) {
     let bestPos = Infinity;
     for (const term of p.normTerms) {
       const pos = term.indexOf(q);
       if (pos >= 0 && pos < bestPos) bestPos = pos;
     }
+    if (bestPos === Infinity && qc.length >= 3) {
+      for (const term of p.cleanTerms || []) {
+        const pos = term.indexOf(qc);
+        if (pos >= 0 && pos < bestPos) bestPos = pos;
+      }
+    }
     if (bestPos < Infinity) {
-      pobHits.push({
+      matchingPobs.push({ p, bestPos, exact: p.normName === q || (qc.length >= 3 && p.cleanName === qc) });
+    }
+  }
+  matchingPobs.sort((a, b) => (b.exact - a.exact) || (a.bestPos - b.bestPos) || a.p.name.localeCompare(b.p.name, 'es'));
+
+  for (const { p, bestPos, exact } of matchingPobs) {
+    if (p.urbanStops) {
+      urbanHits.push({
         type: 'poblacion',
-        label: p.name,
-        stops: p.stops,
-        count: p.stops.length,
+        label: `${p.name} (todas)`,
+        rawName: p.name,
+        stops: p.urbanStops,
+        count: p.urbanStops.length,
         pos: bestPos,
-        exact: p.normName === q
+        exact: exact ? 1 : 0
       });
     }
-  }
-  pobHits.sort((a, b) => (b.exact - a.exact) || (a.pos - b.pos) || a.label.localeCompare(b.label, 'es'));
-
-  const stHits = [];
-  const paradas = index.ra.paradas;
-  for (let i = 0; i < paradas.length; i++) {
-    const nn = index.normNames[i];
-    const pos = nn.indexOf(q);
-    if (pos >= 0) {
-      stHits.push({
-        type: 'estacion',
-        label: paradas[i][1],
-        stops: [i],
-        count: 1,
-        pos,
-        len: paradas[i][1].length
-      });
+    for (const s of p.stops) {
+      if (!seenTownStop.has(s)) {
+        seenTownStop.add(s);
+        townDiscovered.push({
+          type: 'estacion',
+          label: paradas[s][1],
+          stops: [s],
+          count: 1,
+          town: p.name
+        });
+      }
     }
   }
-  stHits.sort((a, b) => a.pos - b.pos || a.len - b.len);
 
-  const pobs = pobHits.slice(0, 4);
-  const stLimit = Math.max(4, 8 - pobs.length);
-  return [...pobs, ...stHits.slice(0, stLimit)];
+  const directPrimary = stHits.filter(h => h.exact || h.prefix);
+  const directRest = stHits.filter(h => !h.exact && !h.prefix);
+
+  return [...directPrimary, ...urbanHits, ...directRest, ...townDiscovered].slice(0, 8);
 }
 
 export function nearestStation(lat, lon, ra) {
@@ -157,7 +223,6 @@ function destPositions(toSet, index) {
     for (let k = 0; k < e.length; k += 3) {
       if (toSet.has(e[k])) {
         pos[ti] = k / 3;
-        break;
       }
     }
   }
@@ -187,8 +252,8 @@ function buildActiveConns(conns, t0, liveAdjust) {
     return { list: conns, lo, isLiveWindow: false };
   }
 
-  const winStart = t0 - 90;
-  const winEnd = t0 + 540;
+  const winStart = Math.min(t0, nowRel) - 90;
+  const winEnd = nowRel + 360;
   let lo = 0;
   let hi = conns.length;
   while (lo < hi) {
@@ -197,9 +262,19 @@ function buildActiveConns(conns, t0, liveAdjust) {
   }
   const cacheLive = new Map();
   const win = [];
+  let maxAdjustedDep = winEnd;
+  let afterIdx = conns.length;
+
   for (let i = lo; i < conns.length; i++) {
     const c = conns[i];
-    if (c[0] > winEnd) break;
+    if (c[0] > winEnd) {
+      if (c[0] > maxAdjustedDep) {
+        afterIdx = i;
+        break;
+      }
+      win.push(c);
+      continue;
+    }
     const ti = c[4];
     let live = cacheLive.get(ti);
     if (live === undefined) {
@@ -208,16 +283,20 @@ function buildActiveConns(conns, t0, liveAdjust) {
     }
     if (live?.cancelled) continue;
     const delayMin = live ? Math.max(0, Math.round((live.delay || 0) / 60)) : 0;
-    win.push([c[0] + delayMin, c[1] + delayMin, c[2], c[3], ti, c[5], c[0], c[1], delayMin]);
+    const dep = c[0] + delayMin;
+    if (dep > maxAdjustedDep) maxAdjustedDep = dep;
+    win.push([dep, c[1] + delayMin, c[2], c[3], ti, c[5], c[0], c[1], delayMin]);
   }
   win.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const list = afterIdx < conns.length ? win.concat(conns.slice(afterIdx)) : win;
+
   let wLo = 0;
-  let wHi = win.length;
+  let wHi = list.length;
   while (wLo < wHi) {
     const mid = (wLo + wHi) >> 1;
-    win[mid][0] < t0 ? (wLo = mid + 1) : (wHi = mid);
+    list[mid][0] < t0 ? (wLo = mid + 1) : (wHi = mid);
   }
-  return { list: win, lo: wLo, isLiveWindow: true };
+  return { list, lo: wLo, isLiveWindow: true };
 }
 
 export function rounds(fromStops, toStops, t0, index, cfg, liveAdjust = null) {
@@ -287,11 +366,15 @@ export function rounds(fromStops, toStops, t0, index, cfg, liveAdjust = null) {
         cur[c[3]] = c[1];
         par[c[3]] = { type: 'ride', ci, ei: enter[ti], r };
         if (toSet.has(c[3])) {
-          let maxA = 0;
-          for (const s of toArr) if (cur[s] > maxA && cur[s] < INF) maxA = cur[s];
-          let minA = INF;
-          for (const s of toArr) if (cur[s] < minA) minA = cur[s];
-          cutArr = minA;
+          if (toArr.length === 1) {
+            cutArr = cur[c[3]];
+          } else if (cur[toArr[0]] < INF) {
+            cutArr = cur[toArr[0]];
+          } else {
+            let minA = INF;
+            for (const s of toArr) if (cur[s] < minA) minA = cur[s];
+            if (minA < INF) cutArr = minA + 15;
+          }
         }
       }
     }
