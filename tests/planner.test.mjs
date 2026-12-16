@@ -13,9 +13,12 @@ import {
 function makePlannerFixture() {
   const cfg = structuredClone(DEFAULT_CONFIG);
   cfg.zones.asturias.poblaciones = [
-    { name: 'Langreo', aliases: ['Llangréu', 'La Felguera', 'Sama'], stops: ['16008', '05426', '16009'] },
-    { name: 'Gijón', aliases: ['Xixón'], stops: ['15410', '15401'] },
-    { name: 'Oviedo', aliases: ['Uviéu'], stops: ['15211', '15218'] }
+    { name: 'Langreo', aliases: ['Llangréu', 'La Felguera', 'Sama'], urbanStops: ['16008', '05426', '16009'], stops: ['16008', '05426', '16009'] },
+    { name: 'Gijón', aliases: ['Xixón'], urbanStops: ['15410', '15401'], stops: ['15410', '15401'] },
+    { name: 'Oviedo', aliases: ['Uviéu'], urbanStops: ['15211', '15218'], stops: ['15211', '15218', '05311'] },
+    { name: 'Muros de Nalón', aliases: ['San Esteban de Pravia'], stops: ['05243', '05329'] },
+    { name: 'Grado', aliases: ['Grau'], stops: ['05317'] },
+    { name: 'Llanes', aliases: ['Nueva de Llanes'], stops: ['05571', '05559'] }
   ];
 
   // Paradas:
@@ -26,6 +29,13 @@ function makePlannerFixture() {
   // 4: El Berrón (05509)
   // 5: Calzada (15401)
   // 6: Gijón-Sanz Crespo (15410)
+  // 7: Trubia (05311)
+  // 8: Grado (05317)
+  // 9: Pravia (05325)
+  // 10: Muros del Nalón (05243)
+  // 11: San Esteban (05329)
+  // 12: Llanes (05571)
+  // 13: Nueva (05559)
   const paradas = [
     ['15211', 'Oviedo', 43.36636, -5.85484, []],
     ['15218', 'Llamaquique', 43.35883, -5.85732, []],
@@ -33,7 +43,14 @@ function makePlannerFixture() {
     ['05426', 'La Felguera N. Langreo-N. Llangréu', 43.30546, -5.6889, []],
     ['05509', 'El Berrón', 43.38274, -5.70268, []],
     ['15401', 'Calzada de Asturias', 43.53538, -5.69715, []],
-    ['15410', 'Gijón-Sanz Crespo', 43.53773, -5.67581, []]
+    ['15410', 'Gijón-Sanz Crespo', 43.53773, -5.67581, []],
+    ['05311', 'Trubia', 43.34857, -5.96778, []],
+    ['05317', 'Grado', 43.39454, -6.06373, []],
+    ['05325', 'Pravia', 43.4909, -6.11054, []],
+    ['05243', 'Muros del Nalón', 43.54297, -6.11107, []],
+    ['05329', 'San Esteban', 43.55209, -6.08724, []],
+    ['05571', 'Llanes', 43.42094, -4.7587, []],
+    ['05559', 'Nueva', 43.44058, -4.93553, []]
   ];
 
   const base = 100000;
@@ -43,12 +60,20 @@ function makePlannerFixture() {
   // ti 2: C1 Oviedo (145) -> Calzada (171) -> Gijón-Sanz Crespo (175)
   // ti 3: C5 La Felguera N. (115) -> El Berrón (130) -> Gijón-Sanz Crespo (155)
   // ti 4: C1 Oviedo (190) -> Gijón-Sanz Crespo (220)
+  // ti 5: C7 Grado (120) -> Pravia (145) -> San Esteban (160)
+  // ti 6: C4 Pravia (187) -> Muros del Nalón (201)
+  // ti 7: C7 Grado mañana (900) -> Pravia (925) -> San Esteban (940)
+  // ti 8: C4 Pravia mañana (951) -> Muros del Nalón (964)
   const viajes = [
     [1, '2049X22200C2', 0, '22200', 'Oviedo', '15211', [2, 100, 100, 0, 125, 125]],
     [1, '2049X22101C1', 1, '22101', 'Gijón', '15410', [1, 127, 127, 0, 130, 130, 5, 156, 156, 6, 160, 160]],
     [1, '2049X22103C1', 1, '22103', 'Gijón', '15410', [0, 145, 145, 5, 171, 171, 6, 175, 175]],
     [1, '2049X70500C5', 2, '70500', 'Gijón', '15410', [3, 115, 115, 4, 130, 130, 6, 155, 155]],
-    [1, '2049X22105C1', 1, '22105', 'Gijón', '15410', [0, 190, 190, 6, 220, 220]]
+    [1, '2049X22105C1', 1, '22105', 'Gijón', '15410', [0, 190, 190, 6, 220, 220]],
+    [1, '2049X70530C7', 3, '70530', 'San Esteban', '05329', [8, 120, 120, 9, 145, 145, 11, 160, 160]],
+    [1, '2049X70326C4', 4, '70326', 'Cudillero', '05245', [9, 187, 187, 10, 201, 201]],
+    [1, '2049X70506C7', 3, '70506', 'San Esteban', '05329', [8, 900, 900, 9, 925, 925, 11, 940, 940]],
+    [1, '2049X70306C4', 4, '70306', 'Cudillero', '05245', [9, 951, 951, 10, 964, 964]]
   ];
 
   // Enlace a pie entre La Felguera C2 (2) y La Felguera N. C5 (3): 5 min, 328 m
@@ -59,16 +84,50 @@ function makePlannerFixture() {
   return { cfg, ra, index };
 }
 
-test('searchPlaces encuentra poblaciones por alias asturiano y estaciones sin tildes', () => {
+test('searchPlaces prioriza estación real en concejos rurales y ofrece urbanStops solo en núcleos urbanos', () => {
   const { index } = makePlannerFixture();
-  const hitsTown = searchPlaces('llangreu', index);
-  assert.equal(hitsTown[0].type, 'poblacion');
-  assert.equal(hitsTown[0].label, 'Langreo');
-  assert.deepEqual(hitsTown[0].stops, [2, 3]);
 
-  const hitsCity = searchPlaces('gijon', index);
-  assert.equal(hitsCity[0].type, 'poblacion');
-  assert.equal(hitsCity[0].label, 'Gijón');
+  const muros = searchPlaces('Muros', index);
+  assert.equal(muros[0].type, 'estacion');
+  assert.equal(muros[0].label, 'Muros del Nalón');
+  assert.deepEqual(muros[0].stops, [10]);
+  assert.equal(muros[1].label, 'San Esteban');
+  assert.equal(muros[1].town, 'Muros de Nalón');
+
+  const murosFull = searchPlaces('Muros de Nalón', index);
+  assert.equal(murosFull[0].type, 'estacion');
+  assert.equal(murosFull[0].label, 'Muros del Nalón');
+
+  const grado = searchPlaces('Grado', index);
+  assert.equal(grado[0].type, 'estacion');
+  assert.equal(grado[0].label, 'Grado');
+
+  const llanes = searchPlaces('Llanes', index);
+  assert.equal(llanes[0].type, 'estacion');
+  assert.equal(llanes[0].label, 'Llanes');
+  assert.equal(llanes.some(h => h.type === 'poblacion'), false);
+
+  const oviedo = searchPlaces('Oviedo', index);
+  assert.equal(oviedo[0].type, 'estacion');
+  assert.equal(oviedo[0].label, 'Oviedo');
+  assert.equal(oviedo[1].type, 'poblacion');
+  assert.equal(oviedo[1].label, 'Oviedo (todas)');
+  assert.equal(oviedo[1].stops.includes(7), false); // sin Trubia
+
+  const uvieu = searchPlaces('Uviéu', index);
+  assert.equal(uvieu[0].type, 'poblacion');
+  assert.equal(uvieu[0].label, 'Oviedo (todas)');
+
+  const langreo = searchPlaces('llangreu', index);
+  assert.equal(langreo[0].type, 'poblacion');
+  assert.equal(langreo[0].label, 'Langreo (todas)');
+  assert.deepEqual(langreo[0].stops, [2, 3]);
+
+  const gijon = searchPlaces('gijon', index);
+  assert.equal(gijon[0].type, 'estacion');
+  assert.equal(gijon[0].label, 'Gijón-Sanz Crespo');
+  assert.equal(gijon[1].type, 'poblacion');
+  assert.equal(gijon[1].label, 'Gijón (todas)');
 });
 
 test('minTransferAt respeta los mínimos por intercambiador (Oviedo 5 min, El Berrón 3 min)', () => {
@@ -79,8 +138,8 @@ test('minTransferAt respeta los mínimos por intercambiador (Oviedo 5 min, El Be
 
 test('planOptions por población prioriza estación principal de destino (Gijón-Sanz Crespo frente a Calzada) y muestra directo + transbordo', () => {
   const { cfg, index } = makePlannerFixture();
-  const langreo = searchPlaces('Langreo', index)[0].stops;
-  const gijon = searchPlaces('Gijón', index)[0].stops;
+  const langreo = searchPlaces('Langreo', index).find(h => h.type === 'poblacion').stops;
+  const gijon = searchPlaces('Gijón', index).find(h => h.type === 'poblacion').stops;
   const opts = planOptions(langreo, gijon, 95, index, cfg);
 
   assert.ok(opts.length >= 1);
@@ -93,14 +152,28 @@ test('planOptions por población prioriza estación principal de destino (Gijón
 
 test('planOptions con población Oviedo no repite el mismo tren C1 en Llamaquique y Oviedo y llega a Sanz Crespo', () => {
   const { cfg, index } = makePlannerFixture();
-  const oviedo = searchPlaces('Oviedo', index)[0].stops;
-  const gijon = searchPlaces('Gijón', index)[0].stops;
+  const oviedo = searchPlaces('Oviedo', index).find(h => h.type === 'poblacion').stops;
+  const gijon = searchPlaces('Gijón', index).find(h => h.type === 'poblacion').stops;
   const opts = planOptions(oviedo, gijon, 120, index, cfg);
 
   // Tres trenes C1 distintos: ti=1 (130->160), ti=2 (145->175), ti=4 (190->220)
   assert.equal(opts.length, 3);
   assert.equal(opts[0].legs[0].from, 0); // Oviedo central, no Llamaquique
   assert.equal(opts[0].legs[0].to, 6);   // Gijón-Sanz Crespo, no Calzada
+});
+
+test('Grado -> Muros del Nalón con liveAdjust mantiene el transbordo en Pravia hoy y al día siguiente', () => {
+  const { cfg, index } = makePlannerFixture();
+  const grado = searchPlaces('Grado', index)[0].stops;
+  const muros = searchPlaces('Muros de Nalón', index)[0].stops;
+  const opts = planOptions(grado, muros, 100, index, cfg, {
+    liveAdjust: { nowRel: 100, getLive: () => null }
+  });
+  assert.equal(opts.length, 2);
+  assert.equal(opts[0].legs.length, 2);
+  assert.equal(opts[0].legs[0].to, 9); // Pravia
+  assert.equal(opts[0].legs[1].dep, 187);
+  assert.equal(opts[1].legs[0].dep, 900); // enlace del día siguiente sin truncar
 });
 
 test('planOptions utiliza enlace a pie (enlacesPie) cuando conecta líneas distintas', () => {

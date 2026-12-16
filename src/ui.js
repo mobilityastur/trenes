@@ -542,12 +542,13 @@ export function createUI({ cfg, store, state, getMapCtrl, onZoneChange, onThemeC
               const num = v[3] || cerNumFromTrip(v[1]);
               const delayedDep = (L.delayMin || 0) > 0;
               const delayedArr = (L.delayMin || 0) > 0;
+              const legDur = Math.max(1, Math.round(L.arr - L.dep));
               return `<div class="leg" style="--c:${routeColor(v[2], v[0])}">
                 <div class="h">${hhmm(raDate(L.dep))}${delayedDep ? `<small class="sched-s">${hhmm(raDate(L.schedDep))}</small>` : ''}</div>
                 <div><b>${esc(raName(L.from))}</b></div>
                 <div class="tr">${lineChip(v[2], v[0])} Tren ${esc(num)} · dirección ${esc(
                   v[0] === 1 && v[4] ? v[4] : state.stName(v[5])
-                )} ${delayBadgeHtml(live)}</div>
+                )} · ${formatDuration(legDur)} ${delayBadgeHtml(live)}</div>
                 <div class="h">${hhmm(raDate(L.arr))}${delayedArr ? `<small class="sched-s">${hhmm(raDate(L.schedArr))}</small>` : ''}</div>
                 <div>${esc(raName(L.to))}</div>
               </div>${xferHtml}`;
@@ -557,7 +558,16 @@ export function createUI({ cfg, store, state, getMapCtrl, onZoneChange, onThemeC
           const chips = o.legs.map(L => lineChip(RA.viajes[L.ti][2], RA.viajes[L.ti][0])).join(' <span>›</span> ');
           const crossDay = raDate(o.arr).toDateString() !== raDate(o.dep).toDateString();
           const meta = [];
-          if (xf) meta.push(`cambio en ${o.legs.slice(0, -1).map(L => esc(raName(L.to))).join(', ')}`);
+          if (xf) {
+            const xfText = o.legs
+              .slice(0, -1)
+              .map((L, j) => {
+                const waitMin = Math.max(0, Math.round(o.legs[j + 1].dep - L.arr));
+                return `${esc(raName(L.to))} (${waitMin} min)`;
+              })
+              .join(', ');
+            meta.push(`cambio en ${xfText}`);
+          }
           if (plan.from.stops.length > 1) meta.push(`desde ${esc(raName(o.legs[0].from))}`);
           if (plan.to.stops.length > 1) meta.push(`hasta ${esc(raName(o.legs[o.legs.length - 1].to))}`);
 
@@ -578,6 +588,23 @@ export function createUI({ cfg, store, state, getMapCtrl, onZoneChange, onThemeC
         })
         .join('') +
       '</div>';
+  }
+
+  function normalizeStoredPlace(obj) {
+    if (!obj || !state.plannerIndex) return null;
+    const stops = (obj.ids || []).map(id => state.plannerIndex.raAlias.get(id)).filter(i => i != null);
+    if (!stops.length) return null;
+    if (obj.isTown) {
+      const validUrban = state.plannerIndex.poblaciones.find(
+        p => p.urbanStops && p.urbanStops.length === stops.length && p.urbanStops.every((s, idx) => s === stops[idx])
+      );
+      if (!validUrban) {
+        return { label: raName(stops[0]), stops: [stops[0]], isTown: false, migrated: true };
+      }
+      const nextLabel = `${validUrban.name} (todas)`;
+      return { label: nextLabel, stops: validUrban.urbanStops, isTown: true, migrated: obj.label !== nextLabel };
+    }
+    return { label: obj.label, stops, isTown: false, migrated: false };
   }
 
   function renderPlanSuggestions(which) {
@@ -621,15 +648,17 @@ export function createUI({ cfg, store, state, getMapCtrl, onZoneChange, onThemeC
     box.innerHTML = hits
       .map((h, idx) =>
         `<button data-action="plan-pick" data-idx="${idx}"><span>${esc(h.label)}</span>${
-          h.type === 'poblacion' ? `<span class="pob-tag">Población · ${h.count} est.</span>` : ''
+          h.type === 'poblacion'
+            ? `<span class="pob-tag">${h.count} estaciones</span>`
+            : h.town
+              ? `<span class="pob-tag">${esc(h.town)}</span>`
+              : ''
         }</button>`
       )
       .join('');
   }
 
-  function applyPlace(which, place) {
-    plan[which] = place;
-    $(which === 'from' ? 'pFrom' : 'pTo').value = place.label;
+  function persistPlanOD() {
     store.set(
       'plan_od',
       JSON.stringify({
@@ -641,6 +670,12 @@ export function createUI({ cfg, store, state, getMapCtrl, onZoneChange, onThemeC
           : null
       })
     );
+  }
+
+  function applyPlace(which, place) {
+    plan[which] = place;
+    $(which === 'from' ? 'pFrom' : 'pTo').value = place.label;
+    persistPlanOD();
   }
 
   $('pSugg').addEventListener('click', ev => {
@@ -662,12 +697,11 @@ export function createUI({ cfg, store, state, getMapCtrl, onZoneChange, onThemeC
     } else if (act === 'plan-recent') {
       const r = plan.recents[Number(b.dataset.idx)];
       if (!r) return;
-      const resolveIds = ids => (ids || []).map(id => state.plannerIndex.raAlias.get(id)).filter(i => i != null);
-      const fs = resolveIds(r.from.ids);
-      const ts = resolveIds(r.to.ids);
-      if (fs.length && ts.length) {
-        applyPlace('from', { label: r.from.label, stops: fs, isTown: r.from.isTown });
-        applyPlace('to', { label: r.to.label, stops: ts, isTown: r.to.isTown });
+      const f = normalizeStoredPlace(r.from);
+      const t = normalizeStoredPlace(r.to);
+      if (f && t) {
+        applyPlace('from', { label: f.label, stops: f.stops, isTown: f.isTown });
+        applyPlace('to', { label: t.label, stops: t.stops, isTown: t.isTown });
         $('pSugg').innerHTML = '';
         plan.open = -1;
         renderPlan();
@@ -753,18 +787,28 @@ export function createUI({ cfg, store, state, getMapCtrl, onZoneChange, onThemeC
     await state.loadRA();
     if (state.RA && state.plannerIndex) {
       populatePlanDays();
+      if (plan.recents.length) {
+        let changedRecents = false;
+        plan.recents = plan.recents.map(r => {
+          const nf = normalizeStoredPlace(r.from);
+          const nt = normalizeStoredPlace(r.to);
+          if (!nf || !nt) return r;
+          if (nf.migrated || nt.migrated) changedRecents = true;
+          return {
+            from: { label: nf.label, ids: nf.stops.map(i => state.RA.paradas[i][0]), isTown: nf.isTown },
+            to: { label: nt.label, ids: nt.stops.map(i => state.RA.paradas[i][0]), isTown: nt.isTown }
+          };
+        });
+        if (changedRecents) store.set('plan_recents', JSON.stringify(plan.recents));
+      }
       if (!plan.from && !plan.to) {
         try {
           const s = JSON.parse(store.get('plan_od') || '{}');
-          const resolve = obj => {
-            if (!obj) return null;
-            const stops = (obj.ids || []).map(id => state.plannerIndex.raAlias.get(id)).filter(i => i != null);
-            return stops.length ? { label: obj.label, stops, isTown: Boolean(obj.isTown) } : null;
-          };
-          const f = resolve(s.from);
-          const t = resolve(s.to);
-          if (f) { plan.from = f; $('pFrom').value = f.label; }
-          if (t) { plan.to = t; $('pTo').value = t.label; }
+          const f = normalizeStoredPlace(s.from);
+          const t = normalizeStoredPlace(s.to);
+          if (f) { plan.from = { label: f.label, stops: f.stops, isTown: f.isTown }; $('pFrom').value = f.label; }
+          if (t) { plan.to = { label: t.label, stops: t.stops, isTown: t.isTown }; $('pTo').value = t.label; }
+          if (f?.migrated || t?.migrated) persistPlanOD();
         } catch {}
       }
       if (plan.from && plan.to) {

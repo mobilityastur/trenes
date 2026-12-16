@@ -1,5 +1,5 @@
 {
-  "version": "2.0.1",
+  "version": "2.0.2",
   "proxyDefault": "https://trenes.navamar2002.workers.dev/?url=",
   "liveBatchUrl": "",
   "refreshMs": 20000,
@@ -30,10 +30,15 @@
         "05325": 3
       },
       "poblaciones": [
-        { "name": "Oviedo", "aliases": ["Uviéu", "Oviedo centro"], "stops": ["15211", "15218", "15217", "05300", "05301", "05302", "05304", "05311", "05504", "05505"] },
-        { "name": "Gijón", "aliases": ["Xixón", "Sanz Crespo"], "stops": ["15410", "15401", "15400", "05203", "05405", "05407"] },
-        { "name": "Avilés", "aliases": ["Avilés centro"], "stops": ["16403", "05221", "16401", "16402", "16405", "05219"] },
-        { "name": "Langreo", "aliases": ["Llangréu", "La Felguera", "Sama"], "stops": ["16008", "05426", "16009", "05427", "16010", "16006", "16005", "05421"] },
+        { "name": "Oviedo", "aliases": ["Uviéu", "Oviedo centro"], "urbanStops": ["15211", "15218", "05300"], "stops": ["15211", "15218", "15217", "05300", "05301", "05302", "05304", "05311", "05504", "05505"] },
+        { "name": "Gijón", "aliases": ["Xixón", "Sanz Crespo"], "urbanStops": ["15410", "15401"], "stops": ["15410", "15401", "15400", "05203", "05405", "05407"] },
+        { "name": "Avilés", "aliases": ["Avilés centro"], "urbanStops": ["16403", "05221"], "stops": ["16403", "05221", "16401", "16402", "16405", "05219"] },
+        { "name": "Langreo", "aliases": ["Llangréu", "La Felguera", "Sama"], "urbanStops": ["16008", "05426", "16009", "05427", "16010"], "stops": ["16008", "05426", "16009", "05427", "16010", "16006", "16005", "05421"] },
+        { "name": "La Felguera", "aliases": ["Llangréu"], "urbanStops": ["16008", "05426"], "stops": ["16008", "05426"] },
+        { "name": "Sama", "aliases": [], "urbanStops": ["16009", "05427"], "stops": ["16009", "05427"] },
+        { "name": "Ujo", "aliases": [], "urbanStops": ["15200", "05375"], "stops": ["15200", "05375"] },
+        { "name": "Candás", "aliases": [], "urbanStops": ["05211", "05210"], "stops": ["05211", "05210"] },
+        { "name": "Infiesto", "aliases": ["L'Infiestu"], "urbanStops": ["05533", "05534"], "stops": ["05533", "05534"] },
         { "name": "Mieres", "aliases": ["Mieres del Camino"], "stops": ["15203", "15205", "15202", "15200", "05373", "05375", "05361", "05371"] },
         { "name": "Siero", "aliases": ["Pola de Siero", "El Berrón", "Lugones"], "stops": ["05513", "05509", "05511", "05507", "05508", "05517", "15212"] },
         { "name": "San Martín del Rey Aurelio", "aliases": ["El Entrego", "L'Entregu", "Sotrondio", "Blimea", "SMRA"], "stops": ["16011", "05432", "05435", "05436", "05437", "05439"] },
