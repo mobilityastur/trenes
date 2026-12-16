@@ -13,19 +13,19 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  publicar:
+  construir:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      artifact_name: ${{ steps.art.outputs.name }}
     steps:
       - uses: actions/checkout@v7
 
@@ -42,9 +42,40 @@ jobs:
       - name: Descargar horarios de Renfe y generar datos
         run: python3 scripts/generar_datos.py --config config.json --out _site/datos
 
+      - id: art
+        name: Fijar nombre único de artefacto por intento
+        run: echo "name=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+
       - uses: actions/configure-pages@v6
+
       - uses: actions/upload-pages-artifact@v5
         with:
+          name: ${{ steps.art.outputs.name }}
           path: _site
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Esperar a que el artefacto esté indexado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ART_NAME: ${{ needs.construir.outputs.artifact_name }}
+        run: |
+          for i in $(seq 1 10); do
+            count=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" | jq --arg name "$ART_NAME" '[.artifacts[] | select(.name == $name and (.expired | not))] | length' || echo 0)
+            echo "Intento $i: artefactos '$ART_NAME' encontrados = $count"
+            if [ "$count" -ge 1 ]; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Aviso: tiempo de espera agotado; intentando deploy-pages igualmente."
+
       - id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ needs.construir.outputs.artifact_name }}
