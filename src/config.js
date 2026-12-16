@@ -3,7 +3,7 @@
  */
 
 export const DEFAULT_CONFIG = {
-  version: '2.0.0',
+  version: '2.0.1',
   proxyDefault: 'https://trenes.navamar2002.workers.dev/?url=',
   liveBatchUrl: '',
   refreshMs: 20000,
@@ -54,9 +54,11 @@ export const DEFAULT_CONFIG = {
   }
 };
 
+const cloneDefault = () => JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+
 export function mergeConfig(raw) {
-  if (!raw || typeof raw !== 'object') return structuredClone(DEFAULT_CONFIG);
-  const out = structuredClone(DEFAULT_CONFIG);
+  if (!raw || typeof raw !== 'object') return cloneDefault();
+  const out = cloneDefault();
   if (raw.version) out.version = raw.version;
   if (raw.proxyDefault) out.proxyDefault = raw.proxyDefault;
   if (typeof raw.liveBatchUrl === 'string') out.liveBatchUrl = raw.liveBatchUrl;
@@ -76,9 +78,9 @@ export function mergeConfig(raw) {
 export async function loadConfig() {
   try {
     const r = await fetch('config.json', { cache: 'no-cache' });
-    if (!r.ok) return structuredClone(DEFAULT_CONFIG);
+    if (!r.ok) return cloneDefault();
     return mergeConfig(await r.json());
   } catch {
-    return structuredClone(DEFAULT_CONFIG);
+    return cloneDefault();
   }
 }
