@@ -3,7 +3,7 @@
  */
 
 export const DEFAULT_CONFIG = {
-  version: '2.0.2',
+  version: '2.0.3',
   proxyDefault: 'https://trenes.navamar2002.workers.dev/?url=',
   liveBatchUrl: '',
   refreshMs: 20000,
@@ -48,7 +48,7 @@ export const DEFAULT_CONFIG = {
   },
   planner: {
     maxTransfers: 2,
-    maxWaitMin: 60,
+    maxWaitMin: 105,
     transferPenaltyMin: 15,
     maxOptions: 4
   }
