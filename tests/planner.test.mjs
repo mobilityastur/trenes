@@ -250,3 +250,70 @@ test('planOptions conserva schedDep y schedArr reales del tramo completo cuando 
   assert.equal(direct.legs[0].arr, 163);
   assert.equal(direct.legs[0].delayMin, 8);
 });
+
+test('planOptions evita bucles Pravia -> Piedras Blancas -> Pravia y enlaza directo en Pravia con maxWait 105', () => {
+  const cfg = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  const paradas = [
+    ['05317', 'Grado', 43.39454, -6.06373, []],
+    ['05325', 'Pravia', 43.4909, -6.11054, []],
+    ['05227', 'Piedras Blancas', 43.55656, -5.97555, []],
+    ['05243', 'Muros del Nalón', 43.54297, -6.11107, []]
+  ];
+  // 10:50=650, 11:15=675, 11:54=714, 12:19=739, 12:23=743, 12:51=771, 13:04=784
+  const viajes = [
+    [1, '2058V70514C7', 0, '70514', 'San Esteban', '05329', [0, 650, 650, 1, 675, 675]],
+    [1, '2058V70309C4', 1, '70309', 'Gijón', '15410', [1, 714, 714, 2, 739, 739]],
+    [1, '2058V70312C4', 1, '70312', 'Cudillero', '05245', [2, 743, 743, 1, 766, 771, 3, 784, 784]]
+  ];
+  const ra = { base: 100000, paradas, enlacesPie: [], viajes };
+  const idx = buildPlannerIndex(ra, cfg);
+
+  const opts105 = planOptions(0, 3, 642, idx, cfg);
+  assert.equal(opts105.length, 1);
+  assert.equal(opts105[0].legs.length, 2);
+  assert.equal(opts105[0].legs[0].to, 1);   // Pravia
+  assert.equal(opts105[0].legs[1].from, 1); // Pravia -> Muros, sin Piedras Blancas
+
+  // Incluso bajando maxWaitMin a 60, JAMÁS debe inventar el bucle ida y vuelta por Piedras Blancas
+  const cfg60 = JSON.parse(JSON.stringify(cfg));
+  cfg60.planner.maxWaitMin = 60;
+  const opts60 = planOptions(0, 3, 642, idx, cfg60);
+  assert.equal(opts60.length, 0);
+});
+
+test('planOptions evita transbordos redundantes (Oviedo -> Colloto -> mismo Regional a Llanes)', () => {
+  const cfg = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  cfg.planner.maxWaitMin = 60;
+  const paradas = [
+    ['05317', 'Grado', 43.39454, -6.06373, []],
+    ['15211', 'Oviedo', 43.36636, -5.85484, []],
+    ['05505', 'Colloto', 43.37951, -5.79237, []],
+    ['05571', 'Llanes', 43.42094, -4.7587, []]
+  ];
+  // C7 Grado(100)->Oviedo(148); C6 Oviedo(196)->Colloto(204); Regional Oviedo(229)->Colloto(244)->Llanes(400)
+  const viajes = [
+    [1, 'C7', 0, '1', 'Oviedo', '15211', [0, 100, 100, 1, 148, 148]],
+    [1, 'C6', 1, '2', 'Nava', '05523', [1, 196, 196, 2, 204, 204]],
+    [0, 'REG', 2, '3', 'Santander', '05571', [1, 229, 229, 2, 244, 244, 3, 400, 400]]
+  ];
+  const ra = { base: 100000, paradas, enlacesPie: [], viajes };
+  const idx = buildPlannerIndex(ra, cfg);
+
+  const opts60 = planOptions(0, 3, 95, idx, cfg);
+  assert.equal(opts60.length, 0);
+
+  const opts105 = planOptions(0, 3, 95, idx, DEFAULT_CONFIG);
+  assert.equal(opts105.length, 1);
+  assert.equal(opts105[0].legs.length, 2);
+  assert.equal(opts105[0].legs[0].to, 1);
+  assert.equal(opts105[0].legs[1].from, 1); // Directo en Oviedo, no en Colloto
+});
+
+test('evaluateTransfer formatea esperas largas en horas y minutos', () => {
+  const { cfg, ra } = makePlannerFixture();
+  const legA = { from: 0, to: 1, dep: 650, arr: 675, schedDep: 650, schedArr: 675, delayMin: 0 };
+  const legB = { from: 1, to: 3, dep: 771, arr: 784, schedDep: 771, schedArr: 784, delayMin: 0 };
+  const res = evaluateTransfer(legA, legB, ra, cfg, null, null);
+  assert.equal(res.status, 'ok');
+  assert.equal(res.text, 'espera 1 h 36 min');
+});

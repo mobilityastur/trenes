@@ -3,7 +3,7 @@
  * búsqueda por población y replanificación con retrasos en directo).
  */
 
-import { distM, norm } from './utils.js';
+import { distM, formatDuration, norm } from './utils.js';
 
 const stripStopWords = s =>
   norm(s)
@@ -311,7 +311,7 @@ export function rounds(fromStops, toStops, t0, index, cfg, liveAdjust = null) {
   const nv = ra.viajes.length;
   const INF = 1e12;
   const maxTransfers = cfg?.planner?.maxTransfers ?? 2;
-  const maxWait = cfg?.planner?.maxWaitMin ?? 60;
+  const maxWait = cfg?.planner?.maxWaitMin ?? 105;
 
   const destPos = destPositions(toSet, index);
   const { list: activeConns, lo } = buildActiveConns(index.conns, t0, liveAdjust);
@@ -335,10 +335,44 @@ export function rounds(fromStops, toStops, t0, index, cfg, liveAdjust = null) {
     return { bt, bs, arr: bt != null ? cur[bt] : INF };
   };
 
+  function getAncestors(stopIdx, roundIdx, cache) {
+    if (cache.has(stopIdx)) return cache.get(stopIdx);
+    const visited = new Set([stopIdx]);
+    const reached = new Map();
+    let s = stopIdx;
+    let rr = roundIdx;
+    let guard = 0;
+    while (!fromSet.has(s) && guard++ < 12) {
+      let pp = roundsPar[rr]?.[s];
+      if (!pp) break;
+      if (pp.type === 'walk') {
+        visited.add(pp.from);
+        reached.set(pp.from, pp.dep);
+        s = pp.from;
+        pp = pp.prev;
+        if (!pp) break;
+      }
+      const c = activeConns[pp.ci];
+      const ec = activeConns[pp.ei];
+      const e = ra.viajes[c[4]][6];
+      for (let k = ec[5]; k <= c[5] + 1; k++) visited.add(e[k * 3]);
+      if (s !== stopIdx) reached.set(s, c[1]);
+      s = ec[2];
+      reached.set(s, fromSet.has(s) ? t0 : ec[0]);
+      rr = pp.r - 1;
+      if (rr < 0 && !fromSet.has(s)) break;
+    }
+    const val = { visited, reached };
+    cache.set(stopIdx, val);
+    return val;
+  }
+
   for (let r = 0; r <= maxTransfers; r++) {
     const cur = prev ? Float64Array.from(prev) : new Float64Array(n).fill(INF);
     const par = prevPar ? prevPar.slice() : new Array(n).fill(null);
     const enter = new Int32Array(nv).fill(-1);
+    const maxK = new Int32Array(nv).fill(1e9);
+    const ancCache = new Map();
 
     let cutArr = INF;
     for (const s of toArr) if (cur[s] < cutArr) cutArr = cur[s];
@@ -357,10 +391,34 @@ export function rounds(fromStops, toStops, t0, index, cfg, liveAdjust = null) {
           const prevEntry = prevPar[c[2]];
           const reqTransfer = prevEntry?.type === 'walk' ? 2 : minTransferAt(c[2], ra, cfg);
           if (a + reqTransfer > c[0] || c[0] - a > maxWait) continue;
+
+          // Evita transbordos redundantes y bucles que vuelven a pasar por paradas ya visitadas
+          const anc = getAncestors(c[2], r - 1, ancCache);
+          const e = ra.viajes[ti][6];
+          const delayMin = c[8] ?? 0;
+          let redundant = false;
+          let kCycle = 1e9;
+          for (let k = 0; k < e.length; k += 3) {
+            const s = e[k];
+            const kIdx = k / 3;
+            if (s !== c[2] && anc.reached.has(s)) {
+              const reqS = fromSet.has(s) ? 0 : minTransferAt(s, ra, cfg);
+              if (e[k + 2] + delayMin >= anc.reached.get(s) + reqS) {
+                redundant = true;
+                break;
+              }
+            }
+            if (kIdx > c[5] && kCycle === 1e9 && anc.visited.has(s)) {
+              kCycle = kIdx;
+            }
+          }
+          if (redundant || kCycle <= c[5] + 1) continue;
+          maxK[ti] = kCycle;
         }
         enter[ti] = ci;
       }
 
+      if (c[5] + 1 >= maxK[ti]) continue;
       if (destPos[ti] >= 0 && c[5] + 1 < destPos[ti]) continue;
       if (c[1] < cur[c[3]]) {
         cur[c[3]] = c[1];
@@ -608,7 +666,7 @@ export function evaluateTransfer(legA, legB, ra, cfg, liveA, liveB) {
     margin,
     minReq,
     text: walk
-      ? `A pie ${walkMin} min (${walk.distM} m) · espera ${Math.max(0, Math.round(wait - walkMin))} min`
-      : `espera ${Math.max(0, Math.round(wait))} min`
+      ? `A pie ${walkMin} min (${walk.distM} m) · espera ${formatDuration(Math.max(0, Math.round(wait - walkMin)))}`
+      : `espera ${formatDuration(Math.max(0, Math.round(wait)))}`
   };
 }

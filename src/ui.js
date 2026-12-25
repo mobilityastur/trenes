@@ -563,7 +563,7 @@ export function createUI({ cfg, store, state, getMapCtrl, onZoneChange, onThemeC
               .slice(0, -1)
               .map((L, j) => {
                 const waitMin = Math.max(0, Math.round(o.legs[j + 1].dep - L.arr));
-                return `${esc(raName(L.to))} (${waitMin} min)`;
+                return `${esc(raName(L.to))} (${formatDuration(waitMin)})`;
               })
               .join(', ');
             meta.push(`cambio en ${xfText}`);
